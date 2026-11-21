@@ -139,6 +139,8 @@ export { default as KChart } from "./components/Chart/Chart.vue";
 export { default as KCalendar } from "./components/Calendar/Calendar.vue";
 export { default as KCarousel } from "./components/Carousel/Carousel.vue";
 export { default as KPinInput } from "./components/PinInput/PinInput.vue";
+export { default as KCommandPalette } from "./components/CommandPalette/CommandPalette.vue";
+export { default as KNavigationMenu } from "./components/NavigationMenu/NavigationMenu.vue";
 export type { KAvatarProps, KAvatarGroupProps, KAvatarSize, KAvatarShape } from "./components/Avatar/types";
 export type { KCollapseKey } from "./components/Collapse/context";
 export type { KSegmentedOption, KSegmentedValue } from "./components/Segmented/Segmented.vue";
@@ -165,6 +167,15 @@ export type {
   KCarouselDirection,
 } from "./components/Carousel/Carousel.vue";
 export type { KPinInputSize, KPinInputStatus } from "./components/PinInput/PinInput.vue";
+export type {
+  KCommandPaletteItem,
+  KCommandPaletteSize,
+} from "./components/CommandPalette/CommandPalette.vue";
+export type {
+  KNavigationMenuItem,
+  KNavigationMenuOrientation,
+  KNavigationMenuSize,
+} from "./components/NavigationMenu/NavigationMenu.vue";
 export type { KSelectOption, KSelectGroup, KSelectRenderScope } from "./components/Select/Select.vue";
 export type { KDividerRenderScope } from "./components/Divider/Divider.vue";
 export type { KTooltipRenderScope, KTooltipSize } from "./components/Tooltip/Tooltip.vue";
