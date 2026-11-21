@@ -40,6 +40,9 @@ const GROUP_FILE: Record<string, string> = {
   KCellGroup: 'List/List',
   KCell: 'List/ListItem',
   KTimelineItem: 'Timeline/TimelineItem',
+  KPickerView: 'Picker/PickerView',
+  KSwipeAction: 'SwipeCell/SwipeAction',
+  KIndexAnchor: 'IndexBar/IndexAnchor',
 };
 
 export function KResolver(): (name: string) => KResolverResult | undefined {

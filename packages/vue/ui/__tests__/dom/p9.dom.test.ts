@@ -1,0 +1,366 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { h, nextTick } from 'vue';
+import KActionSheet from '../../components/ActionSheet/ActionSheet.vue';
+import KShareSheet from '../../components/ShareSheet/ShareSheet.vue';
+import KPickerView from '../../components/Picker/PickerView.vue';
+import KPicker from '../../components/Picker/Picker.vue';
+import KPullToRefresh from '../../components/PullToRefresh/PullToRefresh.vue';
+import KInfiniteScroll from '../../components/InfiniteScroll/InfiniteScroll.vue';
+import KSwipeCell from '../../components/SwipeCell/SwipeCell.vue';
+import KSearchBar from '../../components/SearchBar/SearchBar.vue';
+import KNoticeBar from '../../components/NoticeBar/NoticeBar.vue';
+import KIndexBar from '../../components/IndexBar/IndexBar.vue';
+import KIndexAnchor from '../../components/IndexBar/IndexAnchor.vue';
+import KSideBar from '../../components/SideBar/SideBar.vue';
+import KNumberKeyboard from '../../components/NumberKeyboard/NumberKeyboard.vue';
+import KPasswordInput from '../../components/PasswordInput/PasswordInput.vue';
+import KPasscodeInput from '../../components/PasscodeInput/PasscodeInput.vue';
+import KFloatingBubble from '../../components/FloatingBubble/FloatingBubble.vue';
+import KFloatingPanel from '../../components/FloatingPanel/FloatingPanel.vue';
+import KSubmitBar from '../../components/SubmitBar/SubmitBar.vue';
+import KActionBar from '../../components/ActionBar/ActionBar.vue';
+import KCountDown from '../../components/CountDown/CountDown.vue';
+import KRollingText from '../../components/RollingText/RollingText.vue';
+import KPopup from '../../components/Popup/Popup.vue';
+import KCenterPopup from '../../components/CenterPopup/CenterPopup.vue';
+import KSafeArea from '../../components/SafeArea/SafeArea.vue';
+import KSignature from '../../components/Signature/Signature.vue';
+
+const wrappers: ReturnType<typeof mount>[] = [];
+
+function mountIn(component: unknown, options: Parameters<typeof mount>[1] = {}) {
+  const wrapper = mount(component as never, { attachTo: document.body, ...options });
+  wrappers.push(wrapper);
+  return wrapper;
+}
+
+afterEach(() => {
+  wrappers.splice(0).forEach(wrapper => wrapper.unmount());
+  document.body.innerHTML = '';
+});
+
+describe('P9 sheets, pickers and scroll surfaces', () => {
+  test('ActionSheet and ShareSheet expose actions, cancel and grid layout', async () => {
+    const wrapper = mountIn(KActionSheet, {
+      props: {
+        open: true,
+        title: '更多操作',
+        actions: [
+          { key: 'copy', label: '复制' },
+          { key: 'delete', label: '删除', color: 'red' },
+        ],
+      },
+    });
+    await nextTick();
+    expect(document.querySelectorAll('.k-action-sheet__action')).toHaveLength(2);
+    (document.querySelectorAll('.k-action-sheet__action')[0] as HTMLButtonElement).click();
+    expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ key: 'copy' });
+    (document.querySelector('.k-action-sheet__cancel') as HTMLButtonElement).click();
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
+
+    const share = mountIn(KShareSheet, {
+      props: { open: true, actions: [{ key: 'wechat', label: '微信' }, { key: 'link', label: '链接' }] },
+    });
+    await nextTick();
+    expect(document.querySelector('.k-action-sheet__actions--grid')).not.toBeNull();
+    expect([...document.querySelectorAll('.k-action-sheet__title')].some(el => el.textContent?.includes('分享到'))).toBe(true);
+    expect(share.exists()).toBe(true);
+  });
+
+  test('PickerView commits values and Picker confirms draft', async () => {
+    const view = mountIn(KPickerView, {
+      props: {
+        modelValue: ['a'],
+        columns: [{ options: [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }] }],
+      },
+    });
+    const options = view.findAll('.k-picker-view__option');
+    await options[1].trigger('click');
+    expect(view.emitted('update:modelValue')?.[0]?.[0]).toEqual(['b']);
+
+    const picker = mountIn(KPicker, {
+      props: {
+        open: true,
+        modelValue: ['b'],
+        columns: [{ options: [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }] }],
+      },
+    });
+    await nextTick();
+    (document.querySelector('[data-part="confirm"]') as HTMLButtonElement).click();
+    expect(picker.emitted('confirm')?.[0]?.[0]).toEqual(['b']);
+    expect(picker.emitted('update:open')?.[0]).toEqual([false]);
+  });
+
+  test('PullToRefresh emits refresh after a pull gesture', async () => {
+    const wrapper = mountIn(KPullToRefresh, {
+      slots: { default: '<div style="height: 600px">内容</div>' },
+    });
+    const root = wrapper.element as HTMLElement;
+    root.dispatchEvent(new MouseEvent('pointerdown', { clientY: 100, button: 0, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientY: 240, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    expect(wrapper.emitted('refresh')).toHaveLength(1);
+    expect(wrapper.emitted('pull')?.length).toBeGreaterThan(0);
+  });
+
+  test('InfiniteScroll triggers immediate load and shows status slots', async () => {
+    const wrapper = mountIn(KInfiniteScroll, { props: { loading: true } });
+    expect(wrapper.find('.k-infinite-scroll__footer').text()).toContain('加载中');
+    expect(wrapper.attributes('aria-busy')).toBe('true');
+    const finished = mountIn(KInfiniteScroll, { props: { finished: true } });
+    expect(finished.find('.k-infinite-scroll__footer').text()).toContain('没有更多');
+  });
+
+  test('SwipeCell opens to the right and dispatches actions', async () => {
+    const wrapper = mountIn(KSwipeCell, {
+      props: {
+        rightActions: [
+          { key: 'edit', text: '编辑' },
+          { key: 'delete', text: '删除' },
+        ],
+      },
+      slots: { default: '<div class="row">内容</div>' },
+    });
+    const content = wrapper.find('.k-swipe-cell__content');
+    (content.element as HTMLElement).dispatchEvent(new MouseEvent('pointerdown', { clientX: 240, button: 0, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 140, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    await nextTick();
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['right']);
+    expect((content.element as HTMLElement).style.transform).toContain('-144px');
+
+    (wrapper.findAll('.k-swipe-action')[1].element as HTMLButtonElement).click();
+    expect(wrapper.emitted('action')?.[0]?.[0]).toMatchObject({ key: 'delete' });
+    expect(wrapper.emitted('action')?.[0]?.[1]).toBe('right');
+  });
+});
+
+describe('P9 mobile bars and inputs', () => {
+  test('SearchBar emits input, search, clear and cancel', async () => {
+    const wrapper = mountIn(KSearchBar, { props: { showAction: true } });
+    const input = wrapper.find('input');
+    await input.setValue('表格');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['表格']);
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('search')?.[0]).toEqual(['表格']);
+    await wrapper.find('.k-search-bar__clear').trigger('click');
+    expect(wrapper.emitted('clear')).toHaveLength(1);
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['']);
+    await wrapper.find('.k-search-bar__action').trigger('click');
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
+  });
+
+  test('NoticeBar closes and emits link clicks', async () => {
+    const wrapper = mountIn(KNoticeBar, {
+      props: { text: '公告', mode: 'link', showIcon: false },
+    });
+    await wrapper.trigger('click');
+    expect(wrapper.emitted('click')).toHaveLength(1);
+
+    const close = mountIn(KNoticeBar, { props: { text: '关闭我', mode: 'close' } });
+    await close.find('.k-notice-bar__close').trigger('click');
+    expect(close.emitted('close')).toHaveLength(1);
+    expect(close.emitted('update:open')?.[0]).toEqual([false]);
+    await nextTick();
+    expect(close.find('.k-notice-bar').exists()).toBe(false);
+  });
+
+  test('IndexBar registers anchors and jumps between indexes', async () => {
+    const wrapper = mountIn(KIndexBar, {
+      props: { indexes: ['A', 'B', 'C'], offset: 0 },
+      slots: {
+        default: () => [
+          h(KIndexAnchor, { index: 'A' }, { default: () => h('div', { class: 'anchor-content' }, 'A 列表') }),
+          h(KIndexAnchor, { index: 'B' }, { default: () => h('div', { class: 'anchor-content' }, 'B 列表') }),
+          h(KIndexAnchor, { index: 'C' }, { default: () => h('div', { class: 'anchor-content' }, 'C 列表') }),
+        ],
+      },
+    });
+    wrapper.findAll('.k-index-anchor').forEach((anchor, index) => {
+      (anchor.element as HTMLElement).getBoundingClientRect = () => ({
+        top: index * 100,
+        bottom: index * 100 + 80,
+        left: 0,
+        right: 300,
+        width: 300,
+        height: 80,
+        x: 0,
+        y: index * 100,
+        toJSON: () => ({}),
+      });
+    });
+    await nextTick();
+    expect(wrapper.findAll('.k-index-anchor')).toHaveLength(3);
+    const indexes = wrapper.findAll('.k-index-bar__index');
+    expect(indexes).toHaveLength(3);
+    await indexes[1].trigger('click');
+    await nextTick();
+    expect(wrapper.emitted('change')?.some(entry => entry[0] === 'B')).toBe(true);
+  });
+
+  test('SideBar selects items and supports arrow keys', async () => {
+    const wrapper = mountIn(KSideBar, {
+      props: {
+        modelValue: 'a',
+        items: [
+          { key: 'a', title: '推荐', badge: 2 },
+          { key: 'b', title: '关注', badge: true },
+          { key: 'c', title: '附近' },
+        ],
+      },
+    });
+    expect(wrapper.findAll('.k-side-bar__item')).toHaveLength(3);
+    expect(wrapper.find('.k-side-bar__badge').text()).toBe('2');
+    await wrapper.findAll('.k-side-bar__item')[2].trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['c']);
+    const first = wrapper.findAll('.k-side-bar__item')[0];
+    await first.trigger('keydown', { key: 'ArrowDown' });
+    await nextTick();
+    expect(document.activeElement).toBe(wrapper.findAll('.k-side-bar__item')[1].element);
+  });
+
+  test('NumberKeyboard inputs, deletes and respects maxlength', async () => {
+    const wrapper = mountIn(KNumberKeyboard, { props: { maxlength: 2 } });
+    const keys = wrapper.findAll('[data-part="key"]');
+    expect(keys.length).toBeGreaterThanOrEqual(10);
+    await keys[0].trigger('click');
+    await keys[1].trigger('click');
+    await keys[2].trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['12']);
+    await wrapper.find('[data-part="delete"]').trigger('click');
+    expect(wrapper.emitted('delete')?.[0]).toEqual(['1']);
+  });
+
+  test('PasswordInput completes numeric passwords', async () => {
+    const wrapper = mountIn(KPasswordInput, { props: { length: 6 } });
+    const input = wrapper.find('.k-password-input__input');
+    (input.element as HTMLInputElement).value = '12a346';
+    await input.trigger('input');
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['12346']);
+    (input.element as HTMLInputElement).value = '123456';
+    await input.trigger('input');
+    expect(wrapper.emitted('complete')?.[0]).toEqual(['123456']);
+    expect(wrapper.findAll('.k-password-input__dot')).toHaveLength(6);
+  });
+
+  test('PasscodeInput forwards masking and length to PinInput', () => {
+    const wrapper = mountIn(KPasscodeInput, { props: { length: 4, mask: true } });
+    const inputs = wrapper.findAll('input');
+    expect(inputs).toHaveLength(4);
+    expect(inputs[0].attributes('type')).toBe('password');
+  });
+});
+
+describe('P9 floating surfaces and feedback', () => {
+  test('FloatingBubble teleports and emits click with badge', async () => {
+    const wrapper = mountIn(KFloatingBubble, { props: { badge: 3 } });
+    await nextTick();
+    const button = document.querySelector('.k-floating-bubble') as HTMLButtonElement;
+    expect(button).not.toBeNull();
+    expect(button.querySelector('.k-floating-bubble__badge')?.textContent).toContain('3');
+    button.click();
+    expect(wrapper.emitted('click')).toHaveLength(1);
+  });
+
+  test('FloatingPanel and Popup render, close and respect placement', async () => {
+    const panel = mountIn(KFloatingPanel, { props: { open: true, title: '面板' } });
+    await nextTick();
+    expect(document.querySelector('.k-floating-panel__title')?.textContent).toContain('面板');
+    (document.querySelector('.k-floating-panel__close') as HTMLButtonElement).click();
+    expect(panel.emitted('close')).toHaveLength(1);
+
+    const popup = mountIn(KPopup, { props: { open: true, placement: 'center', title: '弹层' } });
+    await nextTick();
+    expect(document.querySelector('.k-popup--center')).not.toBeNull();
+    (document.querySelector('.k-popup__close') as HTMLButtonElement)?.click();
+    expect(popup.exists()).toBe(true);
+  });
+
+  test('CenterPopup forces center placement', async () => {
+    const wrapper = mountIn(KCenterPopup, { props: { open: true, title: '居中' } });
+    await nextTick();
+    expect(document.querySelector('.k-popup--center')).not.toBeNull();
+    expect(wrapper.exists()).toBe(true);
+  });
+
+  test('SubmitBar and ActionBar dispatch actions', async () => {
+    const submit = mountIn(KSubmitBar, { props: { price: 99, label: '合计', buttonText: '结算' } });
+    expect(submit.find('.k-submit-bar__price').text()).toContain('99.00');
+    await submit.find('.k-submit-bar__button').trigger('click');
+    expect(submit.emitted('submit')).toHaveLength(1);
+
+    const action = mountIn(KActionBar, {
+      props: {
+        items: [
+          { key: 'cancel', text: '取消' },
+          { key: 'ok', text: '保存', type: 'primary' },
+        ],
+      },
+    });
+    await action.findAll('.k-action-bar__item')[1].trigger('click');
+    expect(action.emitted('select')?.[0]?.[0]).toMatchObject({ key: 'ok' });
+  });
+
+  test('SafeArea maps position class', () => {
+    const wrapper = mountIn(KSafeArea, { props: { position: 'both' } });
+    expect(wrapper.classes()).toContain('k-safe-area--both');
+  });
+});
+
+describe('P9 countdown, rolling text and signature', () => {
+  test('CountDown ticks and finishes', async () => {
+    vi.useFakeTimers();
+    try {
+      const wrapper = mountIn(KCountDown, { props: { time: 3000, interval: 1000 } });
+      vi.advanceTimersByTime(3000);
+      await nextTick();
+      expect(wrapper.emitted('finish')).toHaveLength(1);
+      expect(wrapper.text()).toBe('00:00:00');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('RollingText positions each digit column', async () => {
+    const wrapper = mountIn(KRollingText, { props: { value: 42 } });
+    const tracks = wrapper.findAll('.k-rolling-text__track');
+    expect(tracks).toHaveLength(2);
+    expect(tracks[0].attributes('style')).toContain('translateY(-40%)');
+    expect(tracks[1].attributes('style')).toContain('translateY(-20%)');
+    await wrapper.setProps({ value: 43 });
+    expect(wrapper.findAll('.k-rolling-text__track')[1].attributes('style')).toContain('translateY(-30%)');
+  });
+
+  test('Signature clears and exposes data URL', async () => {
+    const originalContext = HTMLCanvasElement.prototype.getContext;
+    const originalData = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.getContext = (() => ({
+      setTransform() {},
+      clearRect() {},
+      fillRect() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
+      drawImage() {},
+      lineCap: '',
+      lineJoin: '',
+      strokeStyle: '',
+      fillStyle: '',
+      lineWidth: 1,
+    })) as never;
+    HTMLCanvasElement.prototype.toDataURL = (() => 'data:image/png;base64,signature') as never;
+    try {
+      const wrapper = mountIn(KSignature, { props: { height: 160 } });
+      await nextTick();
+      expect(wrapper.find('.k-signature__placeholder').exists()).toBe(true);
+      (wrapper.vm as { clear: () => void }).clear();
+      expect(wrapper.emitted('clear')).toHaveLength(1);
+      expect((wrapper.vm as { toDataURL: () => string }).toDataURL()).toBe('data:image/png;base64,signature');
+    } finally {
+      HTMLCanvasElement.prototype.getContext = originalContext;
+      HTMLCanvasElement.prototype.toDataURL = originalData;
+    }
+  });
+});
