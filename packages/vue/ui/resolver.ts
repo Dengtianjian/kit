@@ -33,6 +33,13 @@ const GROUP_FILE: Record<string, string> = {
   KBreadcrumbItem: 'Breadcrumb/BreadcrumbItem',
   KStep: 'Steps/Step',
   KTabPane: 'Tabs/TabPane',
+  KAvatarGroup: 'Avatar/AvatarGroup',
+  KCollapseItem: 'Collapse/CollapseItem',
+  KDescriptionsItem: 'Descriptions/DescriptionsItem',
+  KListItem: 'List/ListItem',
+  KCellGroup: 'List/List',
+  KCell: 'List/ListItem',
+  KTimelineItem: 'Timeline/TimelineItem',
 };
 
 export function KResolver(): (name: string) => KResolverResult | undefined {

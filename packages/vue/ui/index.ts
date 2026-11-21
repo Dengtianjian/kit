@@ -117,6 +117,44 @@ export type {
   KSortableRenderScope,
 } from "./components/Sortable/types";
 export { default as KPreview } from "./components/Preview/Preview.vue";
+export { default as KAvatar } from "./components/Avatar/Avatar.vue";
+export { default as KAvatarGroup } from "./components/Avatar/AvatarGroup.vue";
+export { default as KCollapse } from "./components/Collapse/Collapse.vue";
+export { default as KCollapseItem } from "./components/Collapse/CollapseItem.vue";
+export { default as KDescriptions } from "./components/Descriptions/Descriptions.vue";
+export { default as KDescriptionsItem } from "./components/Descriptions/DescriptionsItem.vue";
+export { default as KSegmented } from "./components/Segmented/Segmented.vue";
+export { default as KFieldGroup } from "./components/FieldGroup/FieldGroup.vue";
+export { default as KList } from "./components/List/List.vue";
+export { default as KListItem } from "./components/List/ListItem.vue";
+export { default as KCellGroup } from "./components/List/List.vue";
+export { default as KCell } from "./components/List/ListItem.vue";
+export { default as KTree } from "./components/Tree/Tree.vue";
+export { default as KInputTags } from "./components/InputTags/InputTags.vue";
+export { default as KTimeline } from "./components/Timeline/Timeline.vue";
+export { default as KTimelineItem } from "./components/Timeline/TimelineItem.vue";
+export { default as KStatistic } from "./components/Statistic/Statistic.vue";
+export { default as KImage } from "./components/Image/Image.vue";
+export { default as KChart } from "./components/Chart/Chart.vue";
+export type { KAvatarProps, KAvatarGroupProps, KAvatarSize, KAvatarShape } from "./components/Avatar/types";
+export type { KCollapseKey } from "./components/Collapse/context";
+export type { KSegmentedOption, KSegmentedValue } from "./components/Segmented/Segmented.vue";
+export type { KFieldGroupStatus } from "./components/FieldGroup/FieldGroup.vue";
+export type { KListDataItem } from "./components/List/List.vue";
+export type { KTreeData } from "./components/Tree/Tree.vue";
+export type { KInputTagsStatus } from "./components/InputTags/InputTags.vue";
+export type {
+  KTimelineItemData,
+  KTimelineMode,
+} from "./components/Timeline/Timeline.vue";
+export type {
+  KTimelineColor,
+  KTimelinePosition,
+} from "./components/Timeline/TimelineItem.vue";
+export type { KStatisticSize } from "./components/Statistic/Statistic.vue";
+export type { KImageShape } from "./components/Image/Image.vue";
+export type { KChartType, KChartSize } from "./components/Chart/Chart.vue";
+export type { KChartSeries, KChartPoint, KNiceDomain, KPieArc } from "./utils/chart";
 export type { KSelectOption, KSelectGroup, KSelectRenderScope } from "./components/Select/Select.vue";
 export type { KDividerRenderScope } from "./components/Divider/Divider.vue";
 export type { KTooltipRenderScope, KTooltipSize } from "./components/Tooltip/Tooltip.vue";
