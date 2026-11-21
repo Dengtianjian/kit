@@ -39,7 +39,6 @@ const GROUP_FILE: Record<string, string> = {
   KListItem: 'List/ListItem',
   KCellGroup: 'List/List',
   KCell: 'List/ListItem',
-  KTimelineItem: 'Timeline/TimelineItem',
 };
 
 export function KResolver(): (name: string) => KResolverResult | undefined {

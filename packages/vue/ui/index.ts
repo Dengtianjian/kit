@@ -131,16 +131,38 @@ export { default as KCellGroup } from "./components/List/List.vue";
 export { default as KCell } from "./components/List/ListItem.vue";
 export { default as KTree } from "./components/Tree/Tree.vue";
 export { default as KInputTags } from "./components/InputTags/InputTags.vue";
-export { default as KTimeline } from "./components/Timeline/Timeline.vue";
-export { default as KTimelineItem } from "./components/Timeline/TimelineItem.vue";
-export { default as KStatistic } from "./components/Statistic/Statistic.vue";
-export { default as KImage } from "./components/Image/Image.vue";
-export { default as KChart } from "./components/Chart/Chart.vue";
-export { default as KCalendar } from "./components/Calendar/Calendar.vue";
-export { default as KCarousel } from "./components/Carousel/Carousel.vue";
-export { default as KPinInput } from "./components/PinInput/PinInput.vue";
-export { default as KCommandPalette } from "./components/CommandPalette/CommandPalette.vue";
-export { default as KNavigationMenu } from "./components/NavigationMenu/NavigationMenu.vue";
+export { default as KContextMenu } from "./components/ContextMenu/ContextMenu.vue";
+export { default as KScrollArea } from "./components/ScrollArea/ScrollArea.vue";
+export { default as KKbd } from "./components/Kbd/Kbd.vue";
+export { default as KUser } from "./components/User/User.vue";
+export { default as KBanner } from "./components/Banner/Banner.vue";
+export { default as KMarquee } from "./components/Marquee/Marquee.vue";
+export { default as KSplitter } from "./components/Splitter/Splitter.vue";
+export { default as KQRCode } from "./components/QRCode/QRCode.vue";
+export { default as KWatermark } from "./components/Watermark/Watermark.vue";
+export { default as KMasonry } from "./components/Masonry/Masonry.vue";
+export { default as KTour } from "./components/Tour/Tour.vue";
+export { default as KFloatButton } from "./components/FloatButton/FloatButton.vue";
+export { default as KBorderBeam } from "./components/BorderBeam/BorderBeam.vue";
+export { default as KListbox } from "./components/Listbox/Listbox.vue";
+export type { KKbdSize, KKbdVariant } from "./components/Kbd/Kbd.vue";
+export type { KUserSize, KUserStatus, KUserOrientation } from "./components/User/User.vue";
+export type { KBannerType, KBannerSize } from "./components/Banner/Banner.vue";
+export type { KMarqueeDirection } from "./components/Marquee/Marquee.vue";
+export type { KScrollAreaType } from "./components/ScrollArea/ScrollArea.vue";
+export type { KContextMenuItem } from "./components/ContextMenu/ContextMenu.vue";
+export type { KSplitterPanel, KSplitterDirection } from "./components/Splitter/Splitter.vue";
+export type { KQRCodeLevel } from "./components/QRCode/QRCode.vue";
+export type { KWatermarkGap } from "./components/Watermark/Watermark.vue";
+export type { KTourStep, KTourPlacement } from "./components/Tour/Tour.vue";
+export type {
+  KFloatButtonItem,
+  KFloatButtonPosition,
+  KFloatButtonSize,
+  KFloatButtonShape,
+  KFloatButtonType,
+} from "./components/FloatButton/FloatButton.vue";
+export type { KListboxOption, KListboxSize } from "./components/Listbox/Listbox.vue";
 export type { KAvatarProps, KAvatarGroupProps, KAvatarSize, KAvatarShape } from "./components/Avatar/types";
 export type { KCollapseKey } from "./components/Collapse/context";
 export type { KSegmentedOption, KSegmentedValue } from "./components/Segmented/Segmented.vue";
@@ -148,34 +170,6 @@ export type { KFieldGroupStatus } from "./components/FieldGroup/FieldGroup.vue";
 export type { KListDataItem } from "./components/List/List.vue";
 export type { KTreeData } from "./components/Tree/Tree.vue";
 export type { KInputTagsStatus } from "./components/InputTags/InputTags.vue";
-export type {
-  KTimelineItemData,
-  KTimelineMode,
-} from "./components/Timeline/Timeline.vue";
-export type {
-  KTimelineColor,
-  KTimelinePosition,
-} from "./components/Timeline/TimelineItem.vue";
-export type { KStatisticSize } from "./components/Statistic/Statistic.vue";
-export type { KImageShape } from "./components/Image/Image.vue";
-export type { KChartType, KChartSize } from "./components/Chart/Chart.vue";
-export type { KChartSeries, KChartPoint, KNiceDomain, KPieArc } from "./utils/chart";
-export type { KCalendarType, KCalendarSize } from "./components/Calendar/Calendar.vue";
-export type {
-  KCarouselEffect,
-  KCarouselIndicator,
-  KCarouselDirection,
-} from "./components/Carousel/Carousel.vue";
-export type { KPinInputSize, KPinInputStatus } from "./components/PinInput/PinInput.vue";
-export type {
-  KCommandPaletteItem,
-  KCommandPaletteSize,
-} from "./components/CommandPalette/CommandPalette.vue";
-export type {
-  KNavigationMenuItem,
-  KNavigationMenuOrientation,
-  KNavigationMenuSize,
-} from "./components/NavigationMenu/NavigationMenu.vue";
 export type { KSelectOption, KSelectGroup, KSelectRenderScope } from "./components/Select/Select.vue";
 export type { KDividerRenderScope } from "./components/Divider/Divider.vue";
 export type { KTooltipRenderScope, KTooltipSize } from "./components/Tooltip/Tooltip.vue";
