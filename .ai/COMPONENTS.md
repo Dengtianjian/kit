@@ -1,7 +1,7 @@
 # K UI 组件对照清单
 
 > 更新：2026-11-21
-> P1–P6 已落地 71 个组件；另有 23 个通用缺口、17 个移动端专项缺口。
+> P1–P7 已落地 80 个组件；另有 14 个通用缺口、17 个移动端专项缺口。
 > `✓` = kit 已落地且有文档页；`☐` = 未落地。
 
 ## 参考组件库
@@ -48,11 +48,11 @@
 | ✓ | `KCollapse` | Collapse / Accordion / Collapsible | 四套 |
 | ✓ | `KDescriptions` | Descriptions | Ant Design |
 | ✓ | `KTree` | Tree | Ant Design、Nuxt UI |
-| ☐ | `KCalendar` | Calendar | 四套 |
-| ☐ | `KTimeline` | Timeline | Ant Design、Nuxt UI |
-| ☐ | `KStatistic` | Statistic | Ant Design |
-| ☐ | `KImage` | Image | Ant Design、Ant Design Mobile、Vant |
-| ☐ | `KCarousel` | Carousel / Swiper | 四套 |
+| ✓ | `KCalendar` | Calendar | 四套 |
+| ✓ | `KTimeline` / `KTimelineItem` | Timeline | Ant Design、Nuxt UI |
+| ✓ | `KStatistic` | Statistic | Ant Design |
+| ✓ | `KImage` | Image | Ant Design、Ant Design Mobile、Vant |
+| ✓ | `KCarousel` | Carousel / Swiper | 四套 |
 | ☐ | `KQRCode` | QRCode | Ant Design |
 | ☐ | `KWatermark` | Watermark | Ant Design、Ant Design Mobile、Vant |
 | ☐ | `KMasonry` | Masonry | Ant Design |
@@ -61,7 +61,7 @@
 | ☐ | `KUser` | User | Nuxt UI；可由 Avatar + Typography 组合 |
 | ☐ | `KBanner` | Banner | Nuxt UI；可由 Alert 变体覆盖 |
 | ☐ | `KKbd` | Kbd | Nuxt UI |
-| ☐ | `KChart` | Chart | Nuxt UI；需接外部图表库 |
+| ✓ | `KChart` | Chart | Nuxt UI；内置零依赖 SVG，`#chart` 插槽适配外部图表库 |
 | ☐ | `KFloatButton` | FloatButton | Ant Design、Ant Design Mobile |
 
 ## 表单与录入
@@ -91,7 +91,7 @@
 | ✓ | `KSortable` | — | kit 交互工具，无直接参考 |
 | ✓ | `KSegmented` / `KToggleGroup` | Segmented / ToggleGroup / Selector | Ant Design、Ant Design Mobile、Nuxt UI |
 | ✓ | `KInputTags` | InputTags | Nuxt UI；`KSelect tag` 部分覆盖 |
-| ☐ | `KPinInput` | PinInput / PasscodeInput / PasswordInput | Ant Design Mobile、Vant、Nuxt UI |
+| ✓ | `KPinInput` | PinInput / PasscodeInput / PasswordInput | Ant Design Mobile、Vant、Nuxt UI |
 | ☐ | `KListbox` | Listbox | Nuxt UI；无触发器 headless 选择基座 |
 
 ## 反馈与浮层
@@ -107,8 +107,8 @@
 | ✓ | `KAlert` | Alert | 四套 |
 | ✓ | `KSpin` | Spin / Loading / DotLoading | 四套 |
 | ✓ | `KDrawer` | Drawer / Slideover | Ant Design、Nuxt UI |
-| ☐ | `KCommandPalette` | CommandPalette | Nuxt UI |
-| ☐ | `KNavigationMenu` | NavigationMenu | Nuxt UI |
+| ✓ | `KCommandPalette` | CommandPalette | Nuxt UI |
+| ✓ | `KNavigationMenu` | NavigationMenu | Nuxt UI |
 | ☐ | `KContextMenu` | ContextMenu | Nuxt UI |
 | ☐ | `KTour` | Tour | Ant Design |
 

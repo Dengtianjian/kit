@@ -1,7 +1,7 @@
 # K UI 组件待办
 
 > 更新：2026-11-21
-> 现状：P1–P6 规格内 71 个组件已全部落地；以下为对照 Ant Design、Ant Design Mobile、Vant、Nuxt UI 后的增量待办。
+> 现状：P1–P7 规格内 80 个组件已全部落地（P7 数据与导航 9 件于 2026-11-21 收官）；以下为对照 Ant Design、Ant Design Mobile、Vant、Nuxt UI 后的增量待办。
 > 勾选状态以 `.ai/COMPONENTS.md` 为准。
 
 ## P6 基础补齐（已完成）
@@ -15,17 +15,17 @@
 - [x] `KFieldGroup`
 - [x] `KInputTags`
 
-## P7 数据与导航
+## P7 数据与导航（已完成）
 
-- [ ] `KCalendar`
-- [ ] `KTimeline`
-- [ ] `KStatistic`
-- [ ] `KImage`
-- [ ] `KCarousel`
-- [ ] `KPinInput`
-- [ ] `KChart`（外部图表库适配）
-- [ ] `KCommandPalette`
-- [ ] `KNavigationMenu`
+- [x] `KCalendar`
+- [x] `KTimeline`
+- [x] `KStatistic`
+- [x] `KImage`
+- [x] `KCarousel`
+- [x] `KPinInput`
+- [x] `KChart`（内置零依赖 SVG + `#chart` 插槽适配外部图表库）
+- [x] `KCommandPalette`
+- [x] `KNavigationMenu`
 
 ## P8 增强件
 
