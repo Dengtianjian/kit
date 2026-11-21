@@ -152,7 +152,8 @@
 
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import { useRouter } from 'vue-router';
+import { routerKey } from 'vue-router';
+import type { Router } from 'vue-router';
 import type { Component, CSSProperties, RouteLocationRaw, VNodeChild } from 'vue';
 import KDropdown from '../Dropdown/Dropdown.vue';
 import KIcon from '../Icon/Icon.vue';
@@ -195,7 +196,7 @@ const props = withDefaults(defineProps<KBreadcrumbItemProps>(), {
   external: false,
 });
 
-const router = useRouter();
+const router = inject<Router | null>(routerKey, null);
 const ctx = inject(K_BREADCRUMB_KEY, undefined);
 const resolvedSeparator = computed<KBreadcrumbSeparator>(
   () => props.separator ?? ctx?.separator.value ?? '/',

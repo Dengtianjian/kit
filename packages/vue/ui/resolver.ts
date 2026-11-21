@@ -40,6 +40,8 @@ const GROUP_FILE: Record<string, string> = {
   KCellGroup: 'List/List',
   KCell: 'List/ListItem',
   KTimelineItem: 'Timeline/TimelineItem',
+  KControlGroupItem: 'ControlGroup/ControlGroupItem',
+  KCardAction: 'Card/CardAction',
   KPickerView: 'Picker/PickerView',
   KSwipeAction: 'SwipeCell/SwipeAction',
   KIndexAnchor: 'IndexBar/IndexAnchor',
