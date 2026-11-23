@@ -3,7 +3,7 @@
     v-if="!hidden"
     v-bind="rootAttrs"
     class="k-pagination"
-    :class="[`k-pagination--${size}`, { 'is-disabled': disabled }, classNames?.root]"
+    :class="[`k-pagination--${size}`, `is-${align}`, { 'is-disabled': disabled }, classNames?.root]"
     :style="styles?.root"
     aria-label="分页"
   >
@@ -111,6 +111,7 @@ interface KPaginationProps {
   disabled?: boolean;
   hideOnSinglePage?: boolean;
   size?: Extract<KSize, 'sm' | 'md' | 'lg'>;
+  align?: 'left' | 'center' | 'right';
   classNames?: Partial<Record<PaginationPart, string>>;
   styles?: Partial<Record<PaginationPart, CSSProperties>>;
 }
@@ -124,6 +125,7 @@ const props = withDefaults(defineProps<KPaginationProps>(), {
   disabled: false,
   hideOnSinglePage: false,
   size: 'md',
+  align: 'left',
 });
 
 const emit = defineEmits<{
@@ -195,6 +197,12 @@ function applyJump() {
   color: var(--k-color-text-secondary);
   font-size: var(--k-font-size-sm);
   user-select: none;
+}
+.k-pagination.is-center {
+  justify-content: center;
+}
+.k-pagination.is-right {
+  justify-content: flex-end;
 }
 .k-pagination--sm {
   --k-pagination-height: var(--k-control-height-xs);
