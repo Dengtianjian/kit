@@ -48,6 +48,7 @@ describe('KDateRangePicker time columns', () => {
         '.k-daterange__time-column[aria-label="开始小时"] .k-daterange__time-cell',
       )!;
     expect(startHour().disabled).toBe(true);
+    expect(document.querySelectorAll('.k-daterange__time-group.is-active').length).toBe(0);
 
     const [first, second] = pickDays(2);
     first.click();
@@ -70,6 +71,22 @@ describe('KDateRangePicker time columns', () => {
     startCells[9].click();
     await wrapper.vm.$nextTick();
     expect(startCells[9].classList.contains('is-selected')).toBe(true);
+    expect(
+      startCells[9].closest('.k-daterange__time-group')!.classList.contains('is-active'),
+    ).toBe(true);
+
+    // 切到结束组后，开始组保留已操作底色
+    const endCells = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        '.k-daterange__time-column[aria-label="结束小时"] .k-daterange__time-cell',
+      ),
+    ];
+    endCells[20].click();
+    await wrapper.vm.$nextTick();
+    const groups = [...document.querySelectorAll('.k-daterange__time-group')];
+    expect(groups[0].classList.contains('is-touched')).toBe(true);
+    expect(groups[0].classList.contains('is-active')).toBe(false);
+    expect(groups[1].classList.contains('is-active')).toBe(true);
 
     document.querySelector<HTMLButtonElement>('.k-daterange__confirm')!.click();
     await wrapper.vm.$nextTick();
@@ -78,7 +95,29 @@ describe('KDateRangePicker time columns', () => {
     const range = (emitted!.at(-1) as [number, number][])[0];
     expect(range.length).toBe(2);
     expect(new Date(range[0]).getHours()).toBe(9);
-    expect(new Date(range[1]).getHours()).toBe(23);
+    expect(new Date(range[1]).getHours()).toBe(20);
+  });
+
+  test('keeps the touched start time while picking the end date', async () => {
+    const wrapper = mountIn(KDateRangePicker, { props: { modelValue: null, showTime: true } });
+    await wrapper.find('input').trigger('click');
+    await wrapper.vm.$nextTick();
+    const [startDay, endDay] = pickDays(2);
+    startDay.click();
+    await wrapper.vm.$nextTick();
+
+    const startCell = document.querySelector<HTMLButtonElement>(
+      '.k-daterange__time-column[aria-label="开始小时"] .k-daterange__time-cell:nth-child(10)',
+    )!;
+    startCell.click();
+    await wrapper.vm.$nextTick();
+    const startGroup = () => document.querySelectorAll('.k-daterange__time-group')[0];
+    expect(startGroup().classList.contains('is-touched')).toBe(true);
+
+    endDay.click();
+    await wrapper.vm.$nextTick();
+    expect(startGroup().classList.contains('is-touched')).toBe(true);
+    expect(startGroup().classList.contains('is-active')).toBe(false);
   });
 
   test('adds has-time width class on the popup', async () => {

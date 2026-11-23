@@ -457,8 +457,9 @@ export type {
   KDatePickerNavigateDir,
   KDatePickerPreset,
   KDatePickerDisabledTime,
+  KDatePickerValue,
 } from "./components/DatePicker/DatePicker.vue";
-export type { KDateRange } from "./components/DateRangePicker/DateRangePicker.vue";
+export type { KDateRange, KDateRangeValue } from "./components/DateRangePicker/DateRangePicker.vue";
 export type { KPickerMode, KDateViewLevel, KDateCell } from "./utils/date";
 export type {
   KUploadFile,

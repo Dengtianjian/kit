@@ -52,6 +52,13 @@
           :style="styles?.panel"
         >
           <div
+            v-if="$slots.header"
+            data-part="header-extra"
+            class="k-datepicker__header-extra"
+          >
+            <slot name="header" />
+          </div>
+          <div
             data-part="header"
             class="k-datepicker__header"
             :class="classNames?.header"
@@ -153,8 +160,8 @@
               <button type="button" class="k-datepicker__clear-btn" :disabled="!hasValue" @mousedown.prevent @click="clear">清除</button>
             </span>
           </div>
-          <div v-if="$slots.extraFooter" class="k-datepicker__extra-footer">
-            <slot name="extraFooter" />
+          <div v-if="$slots.footer || $slots.extraFooter" class="k-datepicker__extra-footer">
+            <slot name="footer"><slot name="extraFooter" /></slot>
           </div>
         </div>
       </Transition>
@@ -314,6 +321,8 @@ interface KDatePickerProps {
   inline?: boolean;
   /** 展示格式（dayjs format；缺省按 picker 取 PICKER_FORMAT，week 用 weekYear 防跨年错位） */
   format?: string;
+  /** v-model 值格式（dayjs format）；设置后 v-model 为 string / string[]，缺省仍是毫秒时间戳 */
+  valueFormat?: string;
   /** 触发器只读（默认允许手动输入并按 format/默认格式解析，Enter 或失焦提交） */
   inputReadonly?: boolean;
   /** 选择时分秒：点日期只落草稿，需点「确定」提交；默认格式追加 HH:mm:ss */
@@ -346,15 +355,17 @@ const props = withDefaults(defineProps<KDatePickerProps>(), {
   multiple: false,
 });
 
+export type KDatePickerValue = number | number[] | string | string[] | null;
+
 const emit = defineEmits<{
-  change: [value: number | number[] | null];
+  change: [value: KDatePickerValue];
   focus: [e: FocusEvent];
   blur: [e: FocusEvent];
   panelChange: [view: number, level: KDateViewLevel];
   clear: [];
 }>();
 
-const model = defineModel<number | number[] | null>({ default: null });
+const model = defineModel<KDatePickerValue>({ default: null });
 const slots = useSlots();
 const uid = useId();
 
@@ -379,16 +390,42 @@ const minuteList = computed(() =>
   Array.from({ length: Math.ceil(60 / minuteStep.value) }, (_, i) => i * minuteStep.value),
 );
 
-const multiValues = computed<number[]>(() =>
-  props.multiple && Array.isArray(model.value) ? model.value : [],
+function parseValueTs(raw: unknown): number | null {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === 'string' && props.valueFormat) {
+    const parsed = parsePicker(raw, [props.valueFormat]);
+    return parsed ? parsed.valueOf() : null;
+  }
+  return null;
+}
+const tsValues = computed<number[]>(() =>
+  Array.isArray(model.value)
+    ? model.value.map(parseValueTs).filter((n): n is number => n != null)
+    : [],
 );
+const multiValues = computed<number[]>(() => (props.multiple ? tsValues.value : []));
 const modelTs = computed<number | null>(() =>
   props.multiple
     ? (multiValues.value[0] ?? null)
-    : typeof model.value === 'number'
-      ? model.value
-      : null,
+    : Array.isArray(model.value)
+      ? parseValueTs(model.value[0])
+      : parseValueTs(model.value),
 );
+const modelValue = computed<number | number[] | null>(() =>
+  props.multiple ? multiValues.value : modelTs.value,
+);
+
+function toPublicValue(ts: number): number | string {
+  return props.valueFormat ? kDayjs(ts).format(props.valueFormat) : ts;
+}
+/** 统一出口：valueFormat 存在时把时间戳转成字符串再写回 v-model */
+function setValue(next: number | number[] | null) {
+  if (props.multiple) {
+    model.value = Array.isArray(next) ? next.map(toPublicValue) : [];
+    return;
+  }
+  model.value = next == null ? null : toPublicValue(next as number);
+}
 
 const view = computed(() => kDayjs(viewTs.value));
 const valueD = computed(() => (modelTs.value == null ? null : kDayjs(modelTs.value)));
@@ -397,19 +434,21 @@ const draftD = computed(() => (draftTs.value == null ? null : kDayjs(draftTs.val
 const displayValue = computed(() =>
   panelVisible.value && showTimeUi.value && draftD.value ? draftD.value : valueD.value,
 );
+/** 显示格式：format 优先，其次跟随 valueFormat，最后按 picker 默认 */
+const displayFormat = computed(() => props.format ?? props.valueFormat);
 const displayText = computed(() => {
   if (props.multiple) {
     if (!multiValues.value.length) return '';
     return [...multiValues.value]
       .sort((a, b) => a - b)
-      .map((ts) => formatPicker(kDayjs(ts), props.picker, props.format))
+      .map((ts) => formatPicker(kDayjs(ts), props.picker, displayFormat.value))
       .join(', ');
   }
   return displayValue.value
     ? formatPicker(
         displayValue.value,
         props.picker,
-        props.format ?? (showTimeUi.value ? 'YYYY-MM-DD HH:mm:ss' : undefined),
+        displayFormat.value ?? (showTimeUi.value ? 'YYYY-MM-DD HH:mm:ss' : undefined),
       )
     : '';
 });
@@ -505,7 +544,7 @@ function updateTimePart(unit: 'hour' | 'minute' | 'second', value: number) {
 
 function confirmTime() {
   if (!props.showTime || draftTs.value == null) return;
-  model.value = draftTs.value;
+  setValue(draftTs.value);
   emit('change', model.value);
   formItem?.onFieldChange();
   if (!props.inline) setOpen(false);
@@ -625,8 +664,8 @@ function pick(cell: KDateCell) {
     if (set.has(ts)) set.delete(ts);
     else set.add(ts);
     const next = [...set].sort((a, b) => a - b);
-    model.value = next;
-    emit('change', next);
+    setValue(next);
+    emit('change', model.value);
     formItem?.onFieldChange();
     return;
   }
@@ -645,18 +684,17 @@ function pick(cell: KDateCell) {
     return;
   }
   const ts = startOfPicker(cell.date, props.picker).valueOf();
-  model.value = ts;
-  emit('change', ts);
+  setValue(ts);
+  emit('change', model.value);
   formItem?.onFieldChange();
   setOpen(false);
 }
 
 function clear() {
   if (props.disabled || !hasValue.value) return;
-  const empty = props.multiple ? [] : null;
-  model.value = empty;
+  setValue(null);
   draftTs.value = null;
-  emit('change', empty);
+  emit('change', model.value);
   emit('clear');
   formItem?.onFieldChange();
 }
@@ -669,8 +707,8 @@ function goToday() {
     if (set.has(ts)) set.delete(ts);
     else set.add(ts);
     const next = [...set].sort((a, b) => a - b);
-    model.value = next;
-    emit('change', next);
+    setValue(next);
+    emit('change', model.value);
     formItem?.onFieldChange();
     return;
   }
@@ -681,8 +719,8 @@ function goToday() {
     return;
   }
   const ts = startOfPicker(kDayjs(), props.picker).valueOf();
-  model.value = ts;
-  emit('change', ts);
+  setValue(ts);
+  emit('change', model.value);
   formItem?.onFieldChange();
   setOpen(false);
 }
@@ -700,13 +738,13 @@ function applyPreset(preset: KDatePickerPreset) {
   if (props.disabled) return;
   const ts = presetTs(preset);
   if (props.multiple) {
-    model.value = [ts];
-    emit('change', [ts]);
+    setValue([ts]);
+    emit('change', model.value);
     formItem?.onFieldChange();
     return;
   }
-  model.value = ts;
-  emit('change', ts);
+  setValue(ts);
+  emit('change', model.value);
   formItem?.onFieldChange();
   setOpen(false);
 }
@@ -845,6 +883,7 @@ const triggerAttrs = computed(() => ({
 function inputFormats(): string[] {
   const formats = new Set<string>();
   if (props.format) formats.add(props.format);
+  if (props.valueFormat) formats.add(props.valueFormat);
   if (showTimeUi.value) {
     formats.add('YYYY-MM-DD HH:mm:ss');
     formats.add('YYYY-MM-DD HH:mm');
@@ -870,8 +909,8 @@ function commitInput(): boolean {
   const ts = showTimeUi.value
     ? parsed.valueOf()
     : startOfPicker(parsed, props.picker).valueOf();
-  model.value = ts;
-  emit('change', ts);
+  setValue(ts);
+  emit('change', model.value);
   formItem?.onFieldChange();
   setOpen(false);
   triggerEl.value?.blur();
@@ -952,7 +991,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KDate
   () => ({
     open: open.value,
     inline: props.inline,
-    value: model.value,
+    value: modelValue.value,
     picker: props.picker,
     format: props.format,
     placeholder: resolvedPlaceholder.value,
@@ -1027,7 +1066,10 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KDate
 
 defineSlots<{
   suffix?(): VNodeChild;
-  /** 面板脚注（今天/清除按钮行之下） */
+  /** 面板顶部附加内容（导航栏之上） */
+  header?(): VNodeChild;
+  /** 追加在内置「今天 / 清除」行之后；extraFooter 为兼容别名 */
+  footer?(): VNodeChild;
   extraFooter?(): VNodeChild;
   render?(scope: KDatePickerRenderScope): VNodeChild;
 }>();
@@ -1564,6 +1606,12 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
 .k-datepicker__clear-btn:disabled {
   color: var(--k-color-text-quaternary);
   cursor: not-allowed;
+}
+.k-datepicker__header-extra {
+  padding: var(--k-size-xs) var(--k-size-sm);
+  border-bottom: var(--k-line-width) solid var(--k-color-split);
+  color: var(--k-color-text-secondary);
+  font-size: var(--k-font-size-sm);
 }
 .k-datepicker__extra-footer {
   padding: var(--k-size-xs) var(--k-size-sm);

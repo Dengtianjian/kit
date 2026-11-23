@@ -17,7 +17,7 @@
         ref="startInputEl"
         v-bind="triggerAttrs('start')"
         class="k-daterange__input"
-        :class="[classNames?.field, { 'is-active': activeEdge === 'start' }]"
+        :class="classNames?.field"
         :style="styles?.field"
         readonly
         autocomplete="off"
@@ -27,6 +27,7 @@
         :aria-controls="open ? `${uid}-panel` : undefined"
         aria-label="开始日期"
         :value="startText"
+        :title="startText || undefined"
         :placeholder="startPlaceholder"
         :disabled="disabled"
         @focus="(e) => { activeEdge = 'start'; emit('focus', e) }"
@@ -38,7 +39,7 @@
         ref="endInputEl"
         v-bind="triggerAttrs('end')"
         class="k-daterange__input"
-        :class="[classNames?.field, { 'is-active': activeEdge === 'end' }]"
+        :class="classNames?.field"
         :style="styles?.field"
         readonly
         autocomplete="off"
@@ -48,6 +49,7 @@
         :aria-controls="open ? `${uid}-panel` : undefined"
         aria-label="结束日期"
         :value="endText"
+        :title="endText || undefined"
         :placeholder="endPlaceholder"
         :disabled="disabled"
         @focus="(e) => { activeEdge = 'end'; emit('focus', e) }"
@@ -83,6 +85,9 @@
           role="dialog"
           aria-label="日期范围选择"
         >
+          <div v-if="$slots.header" data-part="header-extra" class="k-daterange__header-extra">
+            <slot name="header" />
+          </div>
           <div class="k-daterange__content">
             <div v-if="presets?.length" class="k-daterange__presets">
               <button
@@ -155,8 +160,8 @@
               v-for="group in timeGroups"
               :key="group.key"
               class="k-daterange__time-group"
-              :class="{ 'is-active': activeEdge === group.key }"
-              @focusin="activeEdge = group.key"
+              :class="{ 'is-active': timeActiveEdge === group.key, 'is-touched': touchedTime.includes(group.key) }"
+              @focusin="touchTime(group.key)"
             >
               <span class="k-daterange__time-label">{{ group.label }}</span>
               <div class="k-daterange__time-columns">
@@ -207,6 +212,9 @@
               >清除</button>
             </span>
           </div>
+          <div v-if="$slots.footer" data-part="footer-extra" class="k-daterange__footer-extra">
+            <slot name="footer" />
+          </div>
         </div>
       </Transition>
     </Teleport>
@@ -223,7 +231,7 @@ import type { KFormVariant } from '../Form/context';
 import { useBreakpoint } from '../../composables/useBreakpoint';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { kDayjs, formatPicker, buildRows, panelTitle, WEEKDAYS } from '../../utils/date';
+import { kDayjs, formatPicker, parsePicker, buildRows, panelTitle, WEEKDAYS } from '../../utils/date';
 import type { KDateCell } from '../../utils/date';
 import { formatTimeLabel } from '../../utils/time';
 
@@ -232,6 +240,7 @@ defineOptions({ name: 'KDateRangePicker' });
 type DateRangePart = 'root' | 'field' | 'panel' | 'header' | 'grid' | 'cell' | 'footer';
 
 export type KDateRange = [number, number];
+export type KDateRangeValue = [number | string, number | string] | null;
 
 export interface KDateRangePreset {
   label: string;
@@ -306,6 +315,8 @@ interface KDateRangePickerProps {
   presets?: KDateRangePreset[];
   /** 展示格式（dayjs format） */
   format?: string;
+  /** v-model 值格式（dayjs format）；设置后 v-model 为 [string, string]，缺省仍是毫秒时间戳 */
+  valueFormat?: string;
   /** 可选范围下/上限（毫秒时间戳或可解析字符串），按天比较 */
   min?: number | string;
   max?: number | string;
@@ -324,13 +335,13 @@ const props = withDefaults(defineProps<KDateRangePickerProps>(), {
 });
 
 const emit = defineEmits<{
-  change: [value: KDateRange | null];
+  change: [value: KDateRangeValue];
   focus: [e: FocusEvent];
   blur: [e: FocusEvent];
   clear: [];
 }>();
 
-const model = defineModel<KDateRange | null>({ default: null });
+const model = defineModel<KDateRangeValue>({ default: null });
 const { isMobile } = useBreakpoint();
 const uid = useId();
 const slots = useSlots();
@@ -347,6 +358,10 @@ const endInputEl = ref<HTMLInputElement | null>(null);
 
 const open = ref(false);
 const activeEdge = ref<'start' | 'end'>('start');
+/** 时间组高亮：打开时为空，hover/聚焦/点选后才出现，避免默认像已选中「开始」 */
+const timeActiveEdge = ref<'start' | 'end' | null>(null);
+/** 已操作过的时间组：切到另一侧后保留底色，表示这端已选过 */
+const touchedTime = ref<Array<'start' | 'end'>>([]);
 const draftStart = ref<number | null>(null);
 const draftEnd = ref<number | null>(null);
 const hoverTs = ref<number | null>(null);
@@ -361,15 +376,35 @@ function dayTs(ts: number): number {
   return kDayjs(ts).startOf('day').valueOf();
 }
 
-const startValue = computed(() => (open.value ? draftStart.value : (model.value?.[0] ?? null)));
-const endValue = computed(() => (open.value ? draftEnd.value : (model.value?.[1] ?? null)));
+function parseValueTs(raw: unknown): number | null {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === 'string' && props.valueFormat) {
+    const parsed = parsePicker(raw, [props.valueFormat]);
+    return parsed ? parsed.valueOf() : null;
+  }
+  return null;
+}
+const modelStartTs = computed(() =>
+  Array.isArray(model.value) ? parseValueTs(model.value[0]) : null,
+);
+const modelEndTs = computed(() =>
+  Array.isArray(model.value) ? parseValueTs(model.value[1]) : null,
+);
+/** scope 内部统一用时间戳，不受 valueFormat 影响 */
+const modelRange = computed<KDateRange | null>(() =>
+  modelStartTs.value != null && modelEndTs.value != null
+    ? [modelStartTs.value, modelEndTs.value]
+    : null,
+);
+const startValue = computed(() => (open.value ? draftStart.value : modelStartTs.value));
+const endValue = computed(() => (open.value ? draftEnd.value : modelEndTs.value));
 const hasValue = computed(() => model.value != null);
 const showClear = computed(() => props.clearable && hasValue.value && !props.disabled);
 
 function formatTs(ts: number | null): string {
   if (ts == null) return '';
   const fallback = props.showTime ? 'YYYY-MM-DD HH:mm:ss' : undefined;
-  return formatPicker(kDayjs(ts), 'date', props.format ?? fallback);
+  return formatPicker(kDayjs(ts), 'date', props.format ?? props.valueFormat ?? fallback);
 }
 const startText = computed(() => formatTs(startValue.value));
 const endText = computed(() => formatTs(endValue.value));
@@ -476,8 +511,10 @@ function focusEdge(edge: 'start' | 'end') {
 function openAt(edge: 'start' | 'end') {
   if (props.disabled) return;
   activeEdge.value = edge;
-  draftStart.value = model.value?.[0] ?? null;
-  draftEnd.value = model.value?.[1] ?? null;
+  timeActiveEdge.value = null;
+  touchedTime.value = [];
+  draftStart.value = modelStartTs.value;
+  draftEnd.value = modelEndTs.value;
   hoverTs.value = null;
   const anchor = (edge === 'start' ? draftStart.value : (draftEnd.value ?? draftStart.value)) ?? Date.now();
   const base = monthTs(anchor);
@@ -509,9 +546,11 @@ function onInputClick(edge: 'start' | 'end') {
 function close() {
   if (!open.value) return;
   open.value = false;
+  timeActiveEdge.value = null;
+  touchedTime.value = [];
   hoverTs.value = null;
-  draftStart.value = model.value?.[0] ?? null;
-  draftEnd.value = model.value?.[1] ?? null;
+  draftStart.value = modelStartTs.value;
+  draftEnd.value = modelEndTs.value;
   focusedTs.value = null;
 }
 
@@ -531,6 +570,7 @@ function syncView(ts: number) {
 
 function pickTs(ts: number, disabled = false) {
   if (props.disabled || disabled) return;
+  timeActiveEdge.value = null;
   const day = dayTs(ts);
   focusedTs.value = day;
   if (draftStart.value == null || draftEnd.value != null) {
@@ -568,7 +608,7 @@ function presetActive(preset: KDateRangePreset): boolean {
   if (model.value == null) return false;
   const start = Math.min(preset.value[0], preset.value[1]);
   const end = Math.max(preset.value[0], preset.value[1]);
-  return model.value[0] === start && model.value[1] === end;
+  return modelStartTs.value === start && modelEndTs.value === end;
 }
 
 function applyPreset(preset: KDateRangePreset) {
@@ -584,7 +624,9 @@ function commit() {
   const end = Math.max(draftStart.value, draftEnd.value);
   draftStart.value = start;
   draftEnd.value = end;
-  model.value = [start, end];
+  const toPublic = (ts: number) =>
+    props.valueFormat ? kDayjs(ts).format(props.valueFormat) : ts;
+  model.value = [toPublic(start), toPublic(end)];
   emit('change', model.value);
   formItem?.onFieldChange();
   open.value = false;
@@ -597,12 +639,18 @@ function timePart(ts: number | null, unit: 'hour' | 'minute' | 'second'): number
   return unit === 'hour' ? d.hour() : unit === 'minute' ? d.minute() : d.second();
 }
 
+function touchTime(edge: 'start' | 'end') {
+  activeEdge.value = edge;
+  timeActiveEdge.value = edge;
+  if (!touchedTime.value.includes(edge)) touchedTime.value = [...touchedTime.value, edge];
+}
+
 function updateTimePart(edge: 'start' | 'end', unit: 'hour' | 'minute' | 'second', value: number) {
   const current = edge === 'start' ? draftStart.value : draftEnd.value;
   if (current == null || Number.isNaN(value)) return;
   const d = kDayjs(current);
   const next = (unit === 'hour' ? d.hour(value) : unit === 'minute' ? d.minute(value) : d.second(value)).valueOf();
-  activeEdge.value = edge;
+  touchTime(edge);
   if (edge === 'start') draftStart.value = next;
   else draftEnd.value = next;
 }
@@ -775,7 +823,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KDate
   () => props.render,
   () => ({
     open: open.value,
-    value: model.value,
+    value: modelRange.value,
     startText: startText.value,
     endText: endText.value,
     draftStart: draftStart.value,
@@ -821,6 +869,10 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KDate
 );
 
 defineSlots<{
+  /** 面板顶部附加内容（双月面板之上） */
+  header?(): VNodeChild;
+  /** 追加在内置提示 / 操作行之后 */
+  footer?(): VNodeChild;
   render?(scope: KDateRangePickerRenderScope): VNodeChild;
 }>();
 defineExpose({
@@ -901,7 +953,8 @@ defineExpose({
   color: var(--k-daterange-placeholder-color);
   opacity: 1;
 }
-.k-daterange__input.is-active {
+.k-daterange__input:hover:not(:disabled),
+.k-daterange__input:focus {
   background-color: var(--k-color-fill-tertiary);
 }
 .k-daterange__separator {
@@ -1143,12 +1196,10 @@ defineExpose({
 }
 .k-daterange__cell.is-range-start,
 .k-daterange__cell.is-range-end {
-  border-radius: var(--k-border-radius-sm);
-}
-.k-daterange__cell.is-range-end {
   background-color: var(--k-color-primary);
   color: var(--k-color-text-light-solid);
   font-weight: var(--k-font-weight-strong);
+  border-radius: var(--k-border-radius-sm);
 }
 .k-daterange__cell.is-range-start.is-in-range,
 .k-daterange__cell.is-range-end.is-in-range {
@@ -1185,9 +1236,16 @@ defineExpose({
   padding: var(--k-size-xxs);
   border-radius: var(--k-border-radius-sm);
 }
+.k-daterange__time-group.is-touched {
+  background-color: var(--k-color-fill-quaternary);
+}
+.k-daterange__time-group:hover,
+.k-daterange__time-group:focus-within,
 .k-daterange__time-group.is-active {
   background-color: var(--k-color-fill-tertiary);
 }
+.k-daterange__time-group:hover .k-daterange__time-label,
+.k-daterange__time-group:focus-within .k-daterange__time-label,
 .k-daterange__time-group.is-active .k-daterange__time-label {
   color: var(--k-color-primary);
 }
@@ -1240,6 +1298,18 @@ defineExpose({
 .k-daterange__time-cell:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 var(--k-control-outline-width) var(--k-control-outline);
+}
+.k-daterange__header-extra {
+  padding: var(--k-size-xs) var(--k-size-sm);
+  border-bottom: var(--k-line-width) solid var(--k-color-split);
+  color: var(--k-color-text-secondary);
+  font-size: var(--k-font-size-sm);
+}
+.k-daterange__footer-extra {
+  padding: var(--k-size-xs) var(--k-size-sm);
+  border-top: var(--k-line-width) solid var(--k-color-split);
+  color: var(--k-color-text-secondary);
+  font-size: var(--k-font-size-sm);
 }
 .k-daterange__footer {
   display: flex;
