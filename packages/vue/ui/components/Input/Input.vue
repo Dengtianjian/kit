@@ -177,6 +177,9 @@ interface KInputProps {
   addonAfter?: string | number;
   autofocus?: boolean;
   autocomplete?: string;
+  /** 屏蔽浏览器自动填充与密码提示：密码框回落 `new-password`、其它类型回落 `off`，
+   *  并附加 1Password/LastPass/Bitwarden 忽略标记、隐藏原生 reveal 图标；显式 autocomplete 优先 */
+  disableAutofill?: boolean;
   /** 透传原生 input[inputmode]（数字键盘等；InputNumber 消费） */
   inputmode?: string;
   /** 透传原生 input[enterkeyhint]（移动端回车键文案：search/done/next…） */
@@ -268,6 +271,7 @@ const classes = computed(() => [
     'is-loading': props.loading,
     'k-input--textarea': isTextarea.value,
     'k-input--has-suffix': hasSuffix.value,
+    'k-input--no-autofill': props.disableAutofill,
   },
 ]);
 
@@ -363,6 +367,11 @@ function onRootClick(e: MouseEvent) {
 
 
 const rootAttrs = { 'data-part': 'root' };
+const resolvedAutocomplete = computed(() => {
+  if (props.autocomplete != null) return props.autocomplete;
+  if (!props.disableAutofill) return undefined;
+  return isPassword.value ? 'new-password' : 'off';
+});
 const inputAttrs = computed(() => ({
   'data-part': 'input',
   value: model.value,
@@ -374,7 +383,10 @@ const inputAttrs = computed(() => ({
   readonly: props.readonly || undefined,
   maxlength: props.maxlength,
   autofocus: props.autofocus || undefined,
-  autocomplete: props.autocomplete,
+  autocomplete: resolvedAutocomplete.value,
+  'data-lpignore': props.disableAutofill || undefined,
+  'data-1p-ignore': props.disableAutofill || undefined,
+  'data-bwignore': props.disableAutofill || undefined,
   inputmode: props.inputmode,
   enterkeyhint: props.enterkeyhint,
   autocapitalize: props.autocapitalize,
@@ -552,6 +564,25 @@ defineExpose({ inputEl, focus, blur, select, activate: focus, deactivate: blur }
 }
 .k-input__input[type='number'] {
   appearance: textfield;
+}
+
+/* disableAutofill：隐藏浏览器原生 reveal / 自动填充装饰（自带眼睛已接管） */
+.k-input--no-autofill .k-input__input::-ms-reveal,
+.k-input--no-autofill .k-input__input::-ms-clear {
+  width: 0;
+  height: 0;
+  display: none !important;
+}
+.k-input--no-autofill .k-input__input::-webkit-credentials-auto-fill-button,
+.k-input--no-autofill .k-input__input::-webkit-contacts-auto-fill-button {
+  position: absolute;
+  right: 0;
+  display: none !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+.k-input--no-autofill .k-input__input::-webkit-textfield-decoration-container {
+  display: none;
 }
 
 .k-input__prefix,

@@ -233,7 +233,7 @@ defineSlots<{
   --k-tooltip-max-width: calc(var(--k-size) * 32);
   --k-tooltip-arrow-size: 8px; /* 直角等边三角形半对角 = 边长/√2，外露 ≈5.7px 略探过 gap 4 贴住触发器 */
 
-  z-index: var(--k-z-index-popup-base);
+  z-index: var(--k-z-index-popover);
   max-width: var(--k-tooltip-max-width);
   font-family: inherit;
 }

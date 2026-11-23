@@ -873,7 +873,7 @@ const MenuList = defineComponent({
   --k-menu-popup-min-width: 160px;
 
   position: fixed;
-  z-index: var(--k-z-index-popup-base);
+  z-index: var(--k-z-index-dropdown);
   box-sizing: border-box;
   min-width: var(--k-menu-popup-min-width);
   max-height: min(70vh, 480px);

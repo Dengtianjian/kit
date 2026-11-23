@@ -249,7 +249,7 @@ defineSlots<{
   --k-popconfirm-max-width: calc(var(--k-size) * 24);
   --k-popconfirm-arrow-size: 8px;
 
-  z-index: var(--k-z-index-popup-base);
+  z-index: var(--k-z-index-popover);
   font-family: inherit;
 }
 .k-popconfirm--sm {

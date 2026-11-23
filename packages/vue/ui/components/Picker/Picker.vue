@@ -13,7 +13,7 @@
           data-part="root"
           class="k-picker"
           :class="[classNames?.root, { 'has-safe-area': safeArea }]"
-          :style="styles?.root"
+          :style="panelStyle"
           role="dialog"
           aria-modal="true"
           :aria-label="ariaLabel || title || '选择器'"
@@ -50,9 +50,10 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { CSSProperties } from 'vue';
 import { usePopupHost } from '../../composables/usePopup';
+import { lockBody, unlockBody } from '../../utils/scrollLock';
 import KPickerView from './PickerView.vue';
 import type { KPickerColumn, KPickerValue } from './PickerView.vue';
 
@@ -70,6 +71,7 @@ interface KPickerProps {
   loading?: boolean;
   closeOnMask?: boolean;
   safeArea?: boolean;
+  width?: number | string;
   ariaLabel?: string;
   classNames?: Partial<Record<PickerPart, string>>;
   styles?: Partial<Record<PickerPart, CSSProperties>>;
@@ -85,6 +87,7 @@ const props = withDefaults(defineProps<KPickerProps>(), {
   loading: false,
   closeOnMask: true,
   safeArea: true,
+  width: undefined,
   ariaLabel: undefined,
 });
 
@@ -100,6 +103,24 @@ const emit = defineEmits<{
 const { teleportTarget, popupClasses, popupTheme } = usePopupHost();
 const panelRef = ref<HTMLElement | null>(null);
 const draft = ref<KPickerValue[]>([]);
+let bodyLocked = false;
+
+function syncBodyLock(value: boolean) {
+  if (typeof window === 'undefined') return;
+  if (value && !bodyLocked) {
+    lockBody();
+    bodyLocked = true;
+  } else if (!value && bodyLocked) {
+    unlockBody();
+    bodyLocked = false;
+  }
+}
+const panelStyle = computed<CSSProperties>(() => ({
+  ...(props.width != null
+    ? { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
+    : {}),
+  ...(props.styles?.root ?? {}),
+}));
 
 function syncDraft() {
   draft.value = props.columns.map((column, index) => {
@@ -145,6 +166,7 @@ function onKeydown(event: KeyboardEvent) {
 watch(
   open,
   async value => {
+    syncBodyLock(value);
     if (!value) return;
     syncDraft();
     await nextTick();
@@ -152,6 +174,8 @@ watch(
   },
   { immediate: true },
 );
+
+onBeforeUnmount(() => syncBodyLock(false));
 
 watch(() => props.columns, syncDraft, { deep: true });
 
@@ -169,14 +193,26 @@ defineExpose({ close, confirm, cancel, draft });
   background: color-mix(in oklab, #000, transparent 55%);
 }
 .k-picker {
+  --k-picker-max-width: 420px;
+
   width: 100%;
+  max-width: 100%;
   max-height: 82vh;
+  box-sizing: border-box;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--k-border-radius-xl) var(--k-border-radius-xl) 0 0;
   background: var(--k-color-bg-elevated);
   color: var(--k-color-text);
   font-family: var(--k-font-family);
   outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (min-width: 768px) {
+  .k-picker {
+    width: min(100%, var(--k-picker-max-width));
+  }
 }
 .k-picker.has-safe-area {
   padding-bottom: env(safe-area-inset-bottom, 0px);

@@ -8,6 +8,7 @@ import KCalendar from '../../components/Calendar/Calendar.vue';
 import KCarousel from '../../components/Carousel/Carousel.vue';
 import KPinInput from '../../components/PinInput/PinInput.vue';
 import KChart from '../../components/Chart/Chart.vue';
+import KProgress from '../../components/Progress/Progress.vue';
 import KCommandPalette from '../../components/CommandPalette/CommandPalette.vue';
 import KNavigationMenu from '../../components/NavigationMenu/NavigationMenu.vue';
 
@@ -61,6 +62,17 @@ describe('P7 timeline and statistic', () => {
     const loading = mountIn(KStatistic, { props: { value: 1, loading: true } });
     expect(loading.find('.k-statistic__skeleton').exists()).toBe(true);
     expect(loading.find('.k-statistic__number').exists()).toBe(false);
+  });
+
+  test('Statistic rolling delegates digit animation to RollingText', () => {
+    const wrapper = mountIn(KStatistic, {
+      props: { title: '设备', value: 1234, prefix: '¥', suffix: '元', animation: 'rolling' },
+    });
+    expect(wrapper.find('.k-statistic__rolling').exists()).toBe(true);
+    expect(wrapper.findAll('.k-rolling-text__char:not(.is-static)')).toHaveLength(4);
+    expect(wrapper.find('.k-rolling-text__char.is-static').text()).toBe(',');
+    expect(wrapper.find('.k-statistic__prefix').text()).toBe('¥');
+    expect(wrapper.find('.k-statistic__suffix').text()).toBe('元');
   });
 });
 
@@ -131,6 +143,20 @@ describe('P7 input and data visualization', () => {
     const single = mountIn(KPinInput, { props: { length: 4, modelValue: '12' } });
     await single.findAll('input')[1].trigger('keydown', { key: 'Backspace' });
     expect(single.emitted('update:modelValue')?.[0]).toEqual(['1']);
+
+    const masked = mountIn(KPinInput, { props: { length: 4, mask: true } });
+    const maskedInput = masked.findAll('input')[0];
+    expect(maskedInput.attributes('autocomplete')).toBe('one-time-code');
+    expect(maskedInput.attributes('data-lpignore')).toBe('true');
+    expect(maskedInput.attributes('data-1p-ignore')).toBe('true');
+    expect(maskedInput.attributes('data-bwignore')).toBe('true');
+  });
+
+  test('Progress circle radius accounts for stroke width', () => {
+    const circle = mountIn(KProgress, { props: { type: 'circle', percent: 60 } });
+    expect(circle.find('.k-progress__circle-bar').attributes('r')).toBe('46');
+    const thick = mountIn(KProgress, { props: { type: 'circle', strokeWidth: 12 } });
+    expect(thick.find('.k-progress__circle-bar').attributes('r')).toBe('44');
   });
 
   test('Chart renders line, bar and pie variants plus pointClick', async () => {
@@ -231,9 +257,28 @@ describe('P7 navigation surfaces', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tokens']);
     expect(wrapper.find('.k-navigation-menu__panel').exists()).toBe(false);
 
+    const exclusive = mountIn(KNavigationMenu, {
+      props: {
+        items: [
+          ...items,
+          { key: 'components', label: '组件', children: [{ key: 'button', label: '按钮' }] },
+        ],
+      },
+    });
+    const exclusiveTriggers = exclusive.findAll('.k-navigation-menu__trigger');
+    await exclusiveTriggers[0].trigger('click');
+    await exclusiveTriggers[2].trigger('click');
+    expect(exclusiveTriggers[0].attributes('aria-expanded')).toBe('false');
+    expect(exclusiveTriggers[2].attributes('aria-expanded')).toBe('true');
+    expect(exclusive.findAll('.k-navigation-menu__panel')).toHaveLength(1);
+
     const vertical = mountIn(KNavigationMenu, { props: { items, orientation: 'vertical', openOnHover: false } });
     const verticalTrigger = vertical.findAll('.k-navigation-menu__trigger')[0];
     await verticalTrigger.trigger('click');
+    expect(verticalTrigger.attributes('aria-expanded')).toBe('true');
+    expect(vertical.find('.k-navigation-menu__panel').exists()).toBe(true);
+    await vertical.findAll('.k-navigation-menu__panel-item')[0].trigger('click');
+    expect(vertical.emitted('select')?.[0]?.[0]).toMatchObject({ key: 'tokens' });
     expect(verticalTrigger.attributes('aria-expanded')).toBe('true');
     expect(vertical.find('.k-navigation-menu__panel').exists()).toBe(true);
     await verticalTrigger.trigger('keydown', { key: 'Escape' });

@@ -261,7 +261,7 @@ defineSlots<{
   --k-popover-max-width: calc(var(--k-size) * 40);
   --k-popover-arrow-size: 8px;
 
-  z-index: var(--k-z-index-popup-base);
+  z-index: var(--k-z-index-popover);
   font-family: inherit;
 }
 .k-popover--sm {

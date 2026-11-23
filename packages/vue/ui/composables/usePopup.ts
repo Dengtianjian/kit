@@ -62,6 +62,8 @@ export function usePopupFrame(target: Ref<HTMLElement | string>) {
 
 export function useOverlayPosition(opts: {
   anchor: Ref<HTMLElement | null | undefined>;
+  /** 覆盖锚点矩形：用于富文本 @ 光标等虚拟锚点 */
+  anchorRect?: () => DOMRect | null;
   popup: Ref<HTMLElement | null | undefined>;
   visible: Ref<boolean>;
   placement: () => KOverlayPlacement;
@@ -76,7 +78,7 @@ export function useOverlayPosition(opts: {
   const actualPlacement = ref<KOverlayPlacement>(opts.placement());
 
   function place() {
-    const a = opts.anchor.value?.getBoundingClientRect();
+    const a = opts.anchorRect?.() ?? opts.anchor.value?.getBoundingClientRect();
     const p = opts.popup.value;
     if (!a || !p) return;
     const rect = computeOverlayPosition(

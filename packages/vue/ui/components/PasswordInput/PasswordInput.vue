@@ -2,54 +2,46 @@
   <div
     data-part="root"
     class="k-password-input"
-    :class="[`k-password-input--${size}`, status ? `is-${status}` : undefined, { 'is-disabled': disabled }, classNames?.root]"
+    :class="[
+      `k-password-input--${size}`,
+      status ? `is-${status}` : undefined,
+      { 'is-disabled': disabled },
+      classNames?.root,
+    ]"
     :style="styles?.root"
-    @click="focus"
+    @focusin="onFocusIn"
+    @focusout="onFocusOut"
   >
-    <div data-part="field" class="k-password-input__field" :class="classNames?.field" :style="styles?.field">
-      <span
-        v-for="index in length"
-        :key="index"
-        data-part="cell"
-        class="k-password-input__cell"
-        :class="[classNames?.cell, { 'is-filled': Boolean(chars[index - 1]) }]"
-        :style="styles?.cell"
-      >
-        <template v-if="mask">
-          <span v-if="chars[index - 1]" class="k-password-input__dot" :class="classNames?.dot" :style="styles?.dot" aria-hidden="true" />
-        </template>
-        <span v-else>{{ chars[index - 1] }}</span>
-      </span>
-    </div>
-    <input
-      ref="inputRef"
-      data-part="input"
-      class="k-password-input__input"
-      :class="classNames?.input"
-      :style="styles?.input"
-      type="text"
-      inputmode="numeric"
-      autocomplete="off"
-      :value="model"
-      :maxlength="length"
+    <KPinInput
+      ref="pinRef"
+      v-model="model"
+      :length="length"
+      :mask="mask"
+      :size="size"
+      :status="status"
       :disabled="disabled"
       :aria-label="ariaLabel"
-      @input="onInput"
-      @focus="emit('focus')"
-      @blur="emit('blur')"
+      :class-names="pinClassNames"
+      :styles="pinStyles"
+      @change="emit('change', $event)"
+      @complete="emit('complete', $event)"
     />
     <span v-if="placeholder && !model" class="k-password-input__placeholder">{{ placeholder }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { CSSProperties } from 'vue';
+import KPinInput from '../PinInput/PinInput.vue';
+import type { KPinInputSize, KPinInputStatus } from '../PinInput/PinInput.vue';
 
 defineOptions({ name: 'KPasswordInput' });
 
-export type KPasswordInputSize = 'sm' | 'md' | 'lg';
-export type KPasswordInputStatus = 'error' | 'warning';
+/** @deprecated 优先使用 KPinInput / KPasscodeInput；本组件为旧 API 兼容预设。 */
+export type KPasswordInputSize = KPinInputSize;
+/** @deprecated 优先使用 KPinInput / KPasscodeInput；本组件为旧 API 兼容预设。 */
+export type KPasswordInputStatus = KPinInputStatus;
 type PasswordInputPart = 'root' | 'field' | 'cell' | 'dot' | 'input';
 
 interface KPasswordInputProps {
@@ -82,31 +74,41 @@ const emit = defineEmits<{
   blur: [];
 }>();
 
-const inputRef = ref<HTMLInputElement | null>(null);
-let completed = false;
-const chars = computed(() => Array.from({ length: props.length }, (_, index) => model.value[index] ?? ''));
+const pinRef = ref<{ focus: (index?: number) => void; clear: () => void } | null>(null);
+let focused = false;
 
-function onInput(event: Event) {
-  const next = (event.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, props.length);
-  model.value = next;
-  emit('change', next);
-  if (next.length === props.length && !completed) {
-    completed = true;
-    emit('complete', next);
-  } else if (next.length < props.length) {
-    completed = false;
-  }
+function onFocusIn() {
+  if (focused) return;
+  focused = true;
+  emit('focus');
 }
 
-function focus() {
+function onFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget as Node | null;
+  if (next && (event.currentTarget as HTMLElement).contains(next)) return;
+  if (!focused) return;
+  focused = false;
+  emit('blur');
+}
+
+const pinClassNames = computed(() => ({
+  root: props.classNames?.field,
+  item: [props.classNames?.cell, props.classNames?.input].filter(Boolean).join(' ') || undefined,
+}));
+const pinStyles = computed(() => ({
+  root: props.styles?.field,
+  item: { ...(props.styles?.cell ?? {}), ...(props.styles?.input ?? {}) },
+}));
+
+function focus(index = 0) {
   if (props.disabled) return;
-  nextTick(() => inputRef.value?.focus());
+  pinRef.value?.focus(index);
 }
 
 function clear() {
-  completed = false;
-  model.value = '';
-  emit('change', '');
+  const wasEmpty = model.value === '';
+  pinRef.value?.clear();
+  if (wasEmpty) emit('change', '');
 }
 
 defineExpose({ focus, clear });
@@ -114,65 +116,13 @@ defineExpose({ focus, clear });
 
 <style>
 .k-password-input {
-  --k-password-cell-size: 42px;
-  --k-password-gap: 8px;
-
   position: relative;
   display: inline-flex;
   align-items: center;
   font-family: var(--k-font-family);
-  cursor: text;
-}
-.k-password-input--sm {
-  --k-password-cell-size: 32px;
-  --k-password-gap: 6px;
-}
-.k-password-input--lg {
-  --k-password-cell-size: 50px;
-  --k-password-gap: 10px;
-}
-.k-password-input__field {
-  display: flex;
-  gap: var(--k-password-gap);
-}
-.k-password-input__cell {
-  display: flex;
-  width: var(--k-password-cell-size);
-  height: var(--k-password-cell-size);
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--k-color-border);
-  border-radius: var(--k-border-radius-sm);
-  background: var(--k-color-bg-container);
-  color: var(--k-color-text);
-  font-size: 18px;
-  font-weight: 600;
-}
-.k-password-input__cell.is-filled {
-  border-color: var(--k-color-text-tertiary);
-}
-.k-password-input__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--k-color-text);
-}
-.k-password-input.is-error .k-password-input__cell {
-  border-color: var(--k-color-error);
-}
-.k-password-input.is-warning .k-password-input__cell {
-  border-color: var(--k-color-warning);
 }
 .k-password-input.is-disabled {
   cursor: not-allowed;
-  opacity: 0.55;
-}
-.k-password-input__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
 }
 .k-password-input__placeholder {
   position: absolute;

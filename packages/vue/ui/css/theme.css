@@ -318,6 +318,7 @@
 .k-config-provider {
   --k-motion-duration-fast: max(0.1s, calc(var(--k-seed-motion-unit) * 1s));
   --k-motion-duration-mid: max(0.2s, calc(var(--k-seed-motion-unit) * 2s));
+  --k-motion-duration-normal: var(--k-motion-duration-mid);
   --k-motion-duration-slow: max(0.3s, calc(var(--k-seed-motion-unit) * 3s));
   --k-motion-duration-spin: 1s; /* loading 旋转（antd loadingCircle / naive 同为 1s linear） */
   --k-motion-duration-wave: 0.6s; /* 点击波纹（2026-11-17 调参：用户「太快」，由 antd 同值 0.4s 放慢到 0.6s） */
@@ -337,12 +338,16 @@
   --k-z-index-segment: 2;
   --k-z-index-affix: 10;
   --k-z-index-popup-base: var(--k-seed-z-index-popup-base);
-  --k-z-index-dropdown: calc(var(--k-z-index-popup-base) + 100);
+  /* 临时浮层（Tooltip/Popover/Dropdown/Select/DatePicker…）必须高于 modal/drawer；
+     modal 内再开 select 时，弹层 Teleport 到 body 后仍要压过弹窗与遮罩 */
+  --k-z-index-popup: calc(var(--k-z-index-popup-base) + 500);
+  --k-z-index-dropdown: var(--k-z-index-popup);
   --k-z-index-sticky: calc(var(--k-z-index-popup-base) + 200);
+  --k-z-index-float-button: calc(var(--k-z-index-popup-base) + 200);
   --k-z-index-mask: calc(var(--k-z-index-popup-base) + 300);
   --k-z-index-modal: calc(var(--k-z-index-popup-base) + 400);
   --k-z-index-drawer: calc(var(--k-z-index-popup-base) + 400);
-  --k-z-index-popover: calc(var(--k-z-index-popup-base) + 500);
+  --k-z-index-popover: var(--k-z-index-popup);
   --k-z-index-message: calc(var(--k-z-index-popup-base) + 910);
   --k-z-index-notification: calc(var(--k-z-index-popup-base) + 990);
 

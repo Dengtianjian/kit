@@ -18,7 +18,17 @@
 
       <span v-if="loading" data-part="skeleton" class="k-statistic__skeleton" :class="classNames?.skeleton" :style="styles?.skeleton" aria-hidden="true" />
       <span v-else data-part="number" class="k-statistic__number" :class="classNames?.number" :style="[valueStyle, styles?.number]">
-        <slot name="value" :value="displayValue" :formatted="formatted">{{ formatted }}</slot>
+        <slot name="value" :value="displayValue" :formatted="formatted">
+          <KRollingText
+            v-if="effectiveAnimation === 'rolling'"
+            class="k-statistic__rolling"
+            :value="formatted"
+            :duration="duration"
+            :speed="rollingSpeed"
+            :timing="rollingTiming"
+          />
+          <template v-else>{{ formatted }}</template>
+        </slot>
       </span>
 
       <span v-if="suffix || $slots.suffix" data-part="suffix" class="k-statistic__suffix" :class="classNames?.suffix" :style="styles?.suffix">
@@ -31,10 +41,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { CSSProperties } from 'vue';
+import KRollingText from '../RollingText/RollingText.vue';
+import type { KRollingSpeed, KRollingTiming } from '../RollingText/RollingText.vue';
 
 defineOptions({ name: 'KStatistic' });
 
 export type KStatisticSize = 'sm' | 'md' | 'lg';
+export type KStatisticAnimation = 'none' | 'count-up' | 'rolling';
 type StatisticPart = 'root' | 'title' | 'value' | 'prefix' | 'number' | 'suffix' | 'skeleton';
 
 interface KStatisticProps {
@@ -46,8 +59,12 @@ interface KStatisticProps {
   groupSeparator?: string;
   decimalSeparator?: string;
   formatter?: (value: number) => string;
+  animation?: KStatisticAnimation;
+  /** @deprecated Use animation="count-up" instead. */
   countUp?: boolean;
   duration?: number;
+  rollingSpeed?: KRollingSpeed;
+  rollingTiming?: KRollingTiming;
   loading?: boolean;
   size?: KStatisticSize;
   valueStyle?: CSSProperties;
@@ -65,13 +82,20 @@ const props = withDefaults(defineProps<KStatisticProps>(), {
   groupSeparator: ',',
   decimalSeparator: '.',
   formatter: undefined,
+  animation: undefined,
   countUp: false,
-  duration: 900,
+  duration: undefined,
+  rollingSpeed: 'normal',
+  rollingTiming: 'ease-out',
   loading: false,
   size: 'md',
   valueStyle: undefined,
   ariaLabel: undefined,
 });
+
+const effectiveAnimation = computed<KStatisticAnimation>(() =>
+  props.animation ?? (props.countUp ? 'count-up' : 'none'),
+);
 
 const displayValue = ref(props.value);
 let frame = 0;
@@ -102,13 +126,13 @@ function stopAnimation() {
 
 function animate(to: number) {
   stopAnimation();
-  if (!props.countUp || typeof requestAnimationFrame !== 'function' || shouldReduceMotion()) {
+  if (effectiveAnimation.value !== 'count-up' || typeof requestAnimationFrame !== 'function' || shouldReduceMotion()) {
     displayValue.value = to;
     return;
   }
   const from = 0;
   const start = performance.now();
-  const duration = Math.max(props.duration, 1);
+  const duration = Math.max(props.duration ?? 900, 1);
   const tick = (now: number) => {
     const progress = Math.min((now - start) / duration, 1);
     const eased = 1 - Math.pow(1 - progress, 3);
@@ -123,8 +147,8 @@ function animate(to: number) {
 }
 
 watch(
-  () => props.value,
-  value => animate(value),
+  () => [props.value, effectiveAnimation.value] as const,
+  ([value]) => animate(value),
   { immediate: true },
 );
 
@@ -171,6 +195,11 @@ onBeforeUnmount(stopAnimation);
   font-weight: 600;
   line-height: 1.2;
   word-break: break-all;
+}
+.k-statistic__rolling {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
 }
 .k-statistic__prefix,
 .k-statistic__suffix {

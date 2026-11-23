@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="rootRef"
     data-part="root"
     class="k-segmented"
     :class="[
@@ -8,7 +9,7 @@
       { 'is-block': block, 'is-disabled': disabled },
       classNames?.root,
     ]"
-    :style="[rootStyle, styles?.root]"
+    :style="styles?.root"
     role="radiogroup"
   >
     <span
@@ -52,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CSSProperties, Component } from 'vue';
 
 defineOptions({ name: 'KSegmented' });
@@ -90,22 +91,61 @@ const value = defineModel<KSegmentedValue | undefined>({ default: undefined });
 const emit = defineEmits<{ change: [value: KSegmentedValue] }>();
 
 const buttons = ref<(HTMLButtonElement | null)[]>([]);
+const rootRef = ref<HTMLElement | null>(null);
+const thumbRect = ref({ left: 0, width: 0 });
+let observer: ResizeObserver | null = null;
+
 function setButtonRef(el: unknown, index: number) {
   buttons.value[index] = (el as HTMLButtonElement | null) ?? null;
 }
 
 const activeIndex = computed(() => props.options.findIndex(option => option.value === value.value));
 const hasValue = computed(() => activeIndex.value >= 0);
-const thumbVisible = computed(() => hasValue.value && props.options.length > 0);
+const thumbVisible = computed(() => hasValue.value && thumbRect.value.width > 0);
 const firstEnabledIndex = computed(() => props.options.findIndex(option => !option.disabled));
-const rootStyle = computed<CSSProperties>(() => ({
-  '--k-segmented-count': String(Math.max(1, props.options.length)),
-  '--k-segmented-index': String(Math.max(0, activeIndex.value)),
-}) as CSSProperties);
 const thumbStyle = computed<CSSProperties>(() => ({
-  width: `calc((100% - var(--k-segmented-padding) * 2) / var(--k-segmented-count))`,
-  transform: `translateX(calc(var(--k-segmented-index) * 100%))`,
+  width: `${thumbRect.value.width}px`,
+  transform: `translateX(${thumbRect.value.left}px)`,
 }) as CSSProperties);
+
+function measureThumb() {
+  const root = rootRef.value;
+  const button = buttons.value[activeIndex.value];
+  if (!root || !button) {
+    thumbRect.value = { left: 0, width: 0 };
+    return;
+  }
+  const rootRect = root.getBoundingClientRect();
+  const buttonRect = button.getBoundingClientRect();
+  const borderLeft = Number.parseFloat(getComputedStyle(root).borderLeftWidth) || 0;
+  thumbRect.value = {
+    left: buttonRect.left - rootRect.left - borderLeft,
+    width: buttonRect.width,
+  };
+}
+
+function scheduleMeasure() {
+  nextTick(measureThumb);
+}
+
+watch(
+  [value, () => props.options, () => props.size, () => props.variant, () => props.block],
+  scheduleMeasure,
+  { deep: true },
+);
+
+onMounted(() => {
+  scheduleMeasure();
+  if (typeof ResizeObserver !== 'undefined' && rootRef.value) {
+    observer = new ResizeObserver(() => measureThumb());
+    observer.observe(rootRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  observer = null;
+});
 
 function select(option: KSegmentedOption) {
   if (props.disabled || option.disabled || option.value === value.value) return;
@@ -187,12 +227,14 @@ function onKeydown(event: KeyboardEvent, index: number) {
   position: absolute;
   top: var(--k-segmented-padding);
   bottom: var(--k-segmented-padding);
-  left: var(--k-segmented-padding);
+  left: 0;
   z-index: 0;
   border-radius: calc(var(--k-segmented-radius) - 2px);
   background: var(--k-segmented-thumb-bg);
-  box-shadow: var(--k-box-shadow-secondary);
-  transition: transform var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic);
+  box-shadow: var(--k-box-shadow-tertiary);
+  transition:
+    transform var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic),
+    width var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic);
   pointer-events: none;
 }
 .k-segmented__option {

@@ -202,10 +202,11 @@ const statusIcon = computed(() => {
 const stepCount = computed(() => Math.max(1, Math.round(props.steps) || 1));
 const filledSteps = computed(() => Math.round((percent.value / 100) * stepCount.value));
 
-const radius = 48;
-const circumference = 2 * Math.PI * radius;
+const strokeWidth = computed(() => Math.min(Math.max(props.strokeWidth ?? 8, 0), 40));
+const radius = computed(() => 50 - strokeWidth.value / 2);
+const circumference = computed(() => 2 * Math.PI * radius.value);
 const gap = computed(() => (props.type === 'dashboard' ? Math.min(360, Math.max(0, props.gapDegree)) : 0));
-const arcLength = computed(() => circumference * (1 - gap.value / 360));
+const arcLength = computed(() => circumference.value * (1 - gap.value / 360));
 const dashOffset = computed(() => arcLength.value * (1 - percent.value / 100));
 const successArc = computed(() => arcLength.value * (successPercent.value / 100));
 const circleTransform = computed(() =>
@@ -213,7 +214,7 @@ const circleTransform = computed(() =>
 );
 
 const rootStyle = computed<CSSProperties>(() => ({
-  ...(props.strokeWidth ? { '--k-progress-stroke-width': `${props.strokeWidth}px` } : {}),
+  ...(props.strokeWidth != null ? { '--k-progress-stroke-width': `${strokeWidth.value}px` } : {}),
   ...(props.trailColor ? { '--k-progress-trail': props.trailColor } : {}),
 }));
 const rootAttrs = { 'data-part': 'root' };
@@ -265,6 +266,10 @@ defineSlots<{
 }
 .k-progress--sm { --k-progress-height: 4px; --k-progress-circle-size: 96px; }
 .k-progress--lg { --k-progress-height: 12px; --k-progress-circle-size: 144px; }
+.k-progress--circle,
+.k-progress--dashboard {
+  width: auto;
+}
 .k-progress--success { --k-progress-color: var(--k-color-success); }
 .k-progress--exception { --k-progress-color: var(--k-color-error); }
 .k-progress--warning { --k-progress-color: var(--k-color-warning); }
@@ -334,6 +339,7 @@ defineSlots<{
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 .k-progress__circle-track {
   stroke: var(--k-progress-trail);

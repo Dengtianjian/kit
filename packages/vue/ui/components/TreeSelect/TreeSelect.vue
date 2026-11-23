@@ -540,7 +540,7 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
 .k-treeselect__arrow.is-open { transform: rotate(180deg); }
 
 .k-treeselect__popup {
-  z-index: var(--k-z-index-popup, 1000);
+  z-index: var(--k-z-index-popup);
   display: flex;
   flex-direction: column;
   overflow: hidden;

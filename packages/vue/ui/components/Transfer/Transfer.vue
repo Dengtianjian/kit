@@ -421,12 +421,18 @@ defineSlots<{
   font-size: var(--k-font-size-sm);
   text-align: center;
 }
+.k-transfer__panel:first-of-type {
+  order: 0;
+}
+.k-transfer__panel:nth-of-type(2) {
+  order: 2;
+}
 .k-transfer__operations {
   display: flex;
+  order: 1;
   flex-direction: column;
   justify-content: center;
   gap: var(--k-size-xs);
-  padding-top: 80px;
 }
 .k-transfer__move {
   display: inline-flex;

@@ -170,6 +170,7 @@ export { default as KIndexAnchor } from "./components/IndexBar/IndexAnchor.vue";
 export { default as KSideBar } from "./components/SideBar/SideBar.vue";
 export { default as KNumberKeyboard } from "./components/NumberKeyboard/NumberKeyboard.vue";
 export { default as KPasscodeInput } from "./components/PasscodeInput/PasscodeInput.vue";
+/** @deprecated 使用 KPinInput / KPasscodeInput；KPasswordInput 保留为兼容预设。 */
 export { default as KPasswordInput } from "./components/PasswordInput/PasswordInput.vue";
 export { default as KFloatingBubble } from "./components/FloatingBubble/FloatingBubble.vue";
 export { default as KFloatingPanel } from "./components/FloatingPanel/FloatingPanel.vue";

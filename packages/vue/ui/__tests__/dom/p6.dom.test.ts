@@ -48,6 +48,16 @@ describe('P6 DOM regression', () => {
     expect(group.findAll('.k-avatar')).toHaveLength(3);
     expect(group.find('.k-avatar-group__more').text()).toBe('+2');
     expect(group.findAll('.k-avatar__text').map(node => node.text())).toEqual(['A', 'B']);
+
+    const hover = mountIn(KAvatarGroup, {
+      props: { maxCount: 2, gap: 8, hoverExpand: true, expandMode: 'peek', hoverOffset: 3 },
+      slots: {
+        default: () => [h(KAvatar, { text: 'A' }), h(KAvatar, { text: 'B' }), h(KAvatar, { text: 'C' })],
+      },
+    });
+    expect(hover.classes()).toContain('is-hoverable');
+    expect(hover.classes()).toContain('is-expand-peek');
+    expect(hover.attributes('style')).toContain('--k-avatar-group-hover-gap: 5px');
   });
 
   test('Collapse toggles accordion state and exposes aria-expanded', async () => {
@@ -68,6 +78,11 @@ describe('P6 DOM regression', () => {
     await triggers[1].trigger('click');
     expect(triggers[0].attributes('aria-expanded')).toBe('false');
     expect(triggers[1].attributes('aria-expanded')).toBe('true');
+    const contents = wrapper.findAll('.k-collapse-item__content');
+    expect(contents[0].classes()).not.toContain('is-open');
+    expect(contents[1].classes()).toContain('is-open');
+    expect(contents[0].attributes('aria-hidden')).toBe('true');
+    expect(contents[1].attributes('aria-hidden')).toBeUndefined();
   });
 
   test('Descriptions maps span to grid columns', async () => {
@@ -102,6 +117,40 @@ describe('P6 DOM regression', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['week']);
     await buttons[1].trigger('keydown', { key: 'ArrowRight' });
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['month']);
+  });
+
+  test('Segmented thumb follows measured option width and offset', async () => {
+    const wrapper = mountIn(KSegmented, {
+      props: {
+        options: [
+          { label: '日', value: 'day' },
+          { label: '较长的选项', value: 'week' },
+          { label: '月', value: 'month' },
+        ],
+        modelValue: 'week',
+      },
+    });
+    const root = wrapper.element as HTMLElement;
+    root.getBoundingClientRect = () => ({ left: 0, right: 300, top: 0, bottom: 36, width: 300, height: 36, x: 0, y: 0, toJSON: () => ({}) });
+    const buttons = wrapper.findAll('.k-segmented__option');
+    const boxes = [
+      { left: 3, width: 40 },
+      { left: 45, width: 96 },
+      { left: 143, width: 40 },
+    ];
+    buttons.forEach((button, index) => {
+      button.element.getBoundingClientRect = () => ({
+        left: boxes[index].left,
+        right: boxes[index].left + boxes[index].width,
+        top: 0, bottom: 36, width: boxes[index].width, height: 36, x: boxes[index].left, y: 0,
+        toJSON: () => ({}),
+      });
+    });
+    await wrapper.setProps({ size: 'lg' });
+    await nextTick();
+    const thumb = wrapper.find('.k-segmented__thumb');
+    expect(thumb.attributes('style')).toContain('width: 96px');
+    expect(thumb.attributes('style')).toContain('translateX(45px)');
   });
 
   test('FieldGroup renders legend and error message with alert role', () => {

@@ -211,7 +211,7 @@ function emitOpen(next: KNavigationMenuKey[]) {
 function openItem(item: KNavigationMenuItem) {
   const key = keyOf(item);
   if (isOpen(item)) return;
-  emitOpen([...openKeys.value, key]);
+  emitOpen(props.orientation === 'horizontal' ? [key] : [...openKeys.value, key]);
 }
 
 function closeItem(item: KNavigationMenuItem) {
@@ -261,7 +261,7 @@ function onTriggerClick(item: KNavigationMenuItem) {
 function selectItem(item: KNavigationMenuItem, path: KNavigationMenuItem[]) {
   model.value = keyOf(item);
   emit('select', item, path);
-  closeAll();
+  if (props.orientation === 'horizontal') closeAll();
 }
 
 function selectChild(parent: KNavigationMenuItem, child: KNavigationMenuItem, event: MouseEvent) {
@@ -405,6 +405,9 @@ defineExpose({ close: closeAll, open: openItem });
   padding: 0;
   gap: 2px;
   list-style: none;
+}
+.k-navigation-menu--horizontal .k-navigation-menu__list {
+  justify-content: center;
 }
 .k-navigation-menu--vertical .k-navigation-menu__list {
   flex-direction: column;

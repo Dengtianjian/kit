@@ -477,7 +477,7 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
 }
 
 .k-timepicker__popup {
-  z-index: var(--k-z-index-popup, 1000);
+  z-index: var(--k-z-index-popup);
   padding: var(--k-popup-padding);
   border: var(--k-line-width) solid var(--k-color-border-secondary);
   border-radius: var(--k-border-radius);

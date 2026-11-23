@@ -2,7 +2,7 @@
   <div
     data-part="root"
     class="k-border-beam"
-    :class="[{ 'is-active': active }, classNames?.root]"
+    :class="[{ 'is-active': active, 'is-paused': paused }, classNames?.root]"
     :style="[rootStyle, styles?.root]"
   >
     <span
@@ -34,6 +34,7 @@ type BorderBeamPart = 'root' | 'beam' | 'content';
 
 interface KBorderBeamProps {
   active?: boolean;
+  paused?: boolean;
   size?: number;
   duration?: number;
   color?: string | [string, string];
@@ -45,6 +46,7 @@ interface KBorderBeamProps {
 
 const props = withDefaults(defineProps<KBorderBeamProps>(), {
   active: true,
+  paused: false,
   size: 2,
   duration: 6,
   color: () => ['var(--k-color-primary)', 'var(--k-color-success)'] as [string, string],
@@ -88,9 +90,9 @@ const contentStyle = computed<CSSProperties>(() => ({
 .k-border-beam__beam {
   position: absolute;
   z-index: 0;
-  inset: 0;
+  inset: calc(var(--k-border-beam-size) * -1);
   padding: var(--k-border-beam-size);
-  border-radius: inherit;
+  border-radius: calc(var(--k-border-beam-radius) + var(--k-border-beam-size));
   background: conic-gradient(
     from var(--k-border-beam-angle, 0deg),
     transparent 0deg,
@@ -110,6 +112,9 @@ const contentStyle = computed<CSSProperties>(() => ({
   mask-composite: exclude;
   animation: k-border-beam-spin var(--k-border-beam-duration) linear infinite;
   pointer-events: none;
+}
+.k-border-beam.is-paused .k-border-beam__beam {
+  animation-play-state: paused;
 }
 .k-border-beam__content {
   position: relative;

@@ -5,6 +5,7 @@
     layout="grid"
     :columns="columns"
     :title="title"
+    :width="width"
     :cancel-text="cancelText"
     @select="$emit('select', $event)"
     @cancel="$emit('cancel')"
@@ -26,12 +27,14 @@ interface KShareSheetProps {
   title?: string;
   columns?: number;
   cancelText?: string;
+  width?: number | string;
 }
 
 withDefaults(defineProps<KShareSheetProps>(), {
   title: '分享到',
   columns: 4,
   cancelText: '取消',
+  width: undefined,
 });
 
 const open = defineModel<boolean>('open', { default: false });

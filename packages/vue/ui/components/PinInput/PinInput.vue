@@ -24,7 +24,13 @@
         :style="styles?.item"
         :type="mask ? 'password' : 'text'"
         :inputmode="type === 'numeric' ? 'numeric' : 'text'"
-        :autocomplete="otp && index === 0 ? 'one-time-code' : 'off'"
+        :name="`k-pin-${index + 1}`"
+        :autocomplete="otp || mask ? 'one-time-code' : 'off'"
+        autocapitalize="off"
+        :spellcheck="false"
+        data-lpignore="true"
+        data-1p-ignore="true"
+        data-bwignore="true"
         :pattern="type === 'numeric' ? '[0-9]*' : undefined"
         :maxlength="1"
         :value="chars[index]"
@@ -271,6 +277,23 @@ defineExpose({ focus, clear, value: model });
   text-align: center;
   outline: none;
   transition: border-color var(--k-motion-duration-fast) var(--k-motion-ease-out), box-shadow var(--k-motion-duration-fast) var(--k-motion-ease-out);
+}
+.k-pin-input__item::-ms-reveal,
+.k-pin-input__item::-ms-clear {
+  width: 0;
+  height: 0;
+  display: none !important;
+}
+.k-pin-input__item::-webkit-credentials-auto-fill-button,
+.k-pin-input__item::-webkit-contacts-auto-fill-button {
+  position: absolute;
+  right: 0;
+  display: none !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+.k-pin-input__item::-webkit-textfield-decoration-container {
+  display: none;
 }
 .k-pin-input__item:hover:not(:disabled):not(:read-only) {
   border-color: var(--k-color-primary-border-hover);

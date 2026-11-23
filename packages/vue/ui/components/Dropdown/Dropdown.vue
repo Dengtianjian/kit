@@ -408,7 +408,7 @@ defineSlots<{
   --k-dropdown-min-width: calc(var(--k-size) * 10);
   --k-dropdown-max-width: calc(var(--k-size) * 56);
 
-  z-index: var(--k-z-index-popup-base);
+  z-index: var(--k-z-index-dropdown);
   box-sizing: border-box;
   min-width: var(--k-dropdown-min-width);
   max-width: var(--k-dropdown-max-width);

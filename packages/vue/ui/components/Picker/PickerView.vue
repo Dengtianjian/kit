@@ -25,6 +25,8 @@
         :aria-label="column.label || `第 ${columnIndex + 1} 列`"
         :tabindex="disabled ? -1 : 0"
         @scroll="onScroll(columnIndex)"
+        @pointerdown="stopScrollAnimation(columnIndex)"
+        @wheel.passive="stopScrollAnimation(columnIndex)"
         @keydown="onKeydown(columnIndex, $event)"
         @click="focusColumn(columnIndex)"
       >
@@ -100,7 +102,10 @@ const emit = defineEmits<{
 
 const columnRefs = ref<HTMLElement[]>([]);
 const scrollTimers: Array<ReturnType<typeof setTimeout> | null> = [];
+const animationFrames: Array<number | null> = [];
+const animating: boolean[] = [];
 let syncing = false;
+let skipSync = false;
 
 const padding = computed(() => Math.floor(Math.max(props.visibleCount, 1) / 2) * props.itemHeight);
 const rootStyle = computed<CSSProperties>(() => ({
@@ -140,15 +145,51 @@ function nearestEnabled(columnIndex: number, index: number) {
   return index;
 }
 
+function stopScrollAnimation(columnIndex: number) {
+  const frame = animationFrames[columnIndex];
+  if (frame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+  animationFrames[columnIndex] = null;
+  animating[columnIndex] = false;
+  const el = columnRefs.value[columnIndex];
+  if (el) el.style.scrollSnapType = '';
+}
+
 function scrollToIndex(columnIndex: number, index: number, smooth = false) {
   const el = columnRefs.value[columnIndex];
   if (!el) return;
   const top = index * props.itemHeight;
+  stopScrollAnimation(columnIndex);
   if (Math.abs(el.scrollTop - top) < 1) return;
-  el.scrollTo?.({ top, behavior: smooth ? 'smooth' : 'auto' });
+  if (!smooth || typeof requestAnimationFrame !== 'function' || typeof performance === 'undefined') {
+    el.scrollTo?.({ top, behavior: 'auto' });
+    return;
+  }
+  const start = el.scrollTop;
+  const distance = top - start;
+  const duration = Math.min(260, Math.max(140, Math.abs(distance) * 1.5));
+  const started = performance.now();
+  animating[columnIndex] = true;
+  el.style.scrollSnapType = 'none';
+  const tick = (now: number) => {
+    const progress = Math.min((now - started) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.scrollTop = start + distance * eased;
+    if (progress < 1) {
+      animationFrames[columnIndex] = requestAnimationFrame(tick);
+    } else {
+      animationFrames[columnIndex] = null;
+      animating[columnIndex] = false;
+      el.style.scrollSnapType = '';
+    }
+  };
+  animationFrames[columnIndex] = requestAnimationFrame(tick);
 }
 
 function syncColumns() {
+  if (skipSync) {
+    skipSync = false;
+    return;
+  }
   syncing = true;
   nextTick(() => {
     props.columns.forEach((_, index) => scrollToIndex(index, selectedIndex(index)));
@@ -168,19 +209,21 @@ function commit(columnIndex: number, index: number, smooth = false) {
     return entry.options[selectedIndex(entryIndex)]?.value;
   });
   if (next.every((value, i) => Object.is(value, model.value?.[i]))) return;
+  skipSync = true;
   model.value = next;
   emit('change', next, columnIndex, option.value);
 }
 
 function onScroll(columnIndex: number) {
-  if (syncing) return;
+  if (syncing || animating[columnIndex]) return;
   if (scrollTimers[columnIndex]) clearTimeout(scrollTimers[columnIndex]!);
   scrollTimers[columnIndex] = setTimeout(() => {
+    if (animating[columnIndex]) return;
     const el = columnRefs.value[columnIndex];
     if (!el) return;
     const optionCount = props.columns[columnIndex]?.options.length ?? 0;
     const index = Math.max(0, Math.min(Math.round(el.scrollTop / props.itemHeight), Math.max(optionCount - 1, 0)));
-    commit(columnIndex, index);
+    commit(columnIndex, index, true);
   }, 80);
 }
 
@@ -226,6 +269,10 @@ watch(() => [props.visibleCount, props.itemHeight], syncColumns);
 onMounted(syncColumns);
 onBeforeUnmount(() => {
   scrollTimers.forEach(timer => timer && clearTimeout(timer));
+  animationFrames.forEach((frame, index) => {
+    if (frame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+    stopScrollAnimation(index);
+  });
 });
 
 defineExpose({ scrollToIndex, selectedIndex });
@@ -240,6 +287,8 @@ defineExpose({ scrollToIndex, selectedIndex });
   background: var(--k-color-bg-container);
   font-family: var(--k-font-family);
   font-size: var(--k-font-size);
+  user-select: none;
+  -webkit-user-select: none;
 }
 .k-picker-view__column {
   position: relative;
@@ -255,6 +304,8 @@ defineExpose({ scrollToIndex, selectedIndex });
   z-index: 1;
   overflow-y: auto;
   scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   scrollbar-width: none;
   outline: none;
   mask-image: linear-gradient(to bottom, transparent 0, #000 15%, #000 85%, transparent 100%);

@@ -183,8 +183,58 @@ const filteredOptions = computed(() => {
 });
 
 const { teleportTarget, popupClasses } = usePopupHost();
-const { popupStyle: overlayStyle } = useOverlayPosition({
+let mirrorEl: HTMLDivElement | null = null;
+
+function caretRect(index: number): DOMRect | null {
+  const ta = textareaEl.value;
+  if (!ta || index < 0 || typeof document === 'undefined') return null;
+  if (!mirrorEl) {
+    mirrorEl = document.createElement('div');
+    mirrorEl.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(mirrorEl);
+  }
+  const cs = getComputedStyle(ta);
+  const style = mirrorEl.style;
+  const copy = [
+    'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant',
+    'letterSpacing', 'lineHeight', 'textTransform', 'textIndent', 'textAlign',
+    'direction', 'tabSize', 'overflowWrap', 'wordBreak',
+    'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+  ] as const;
+  for (const key of copy) style[key] = cs[key];
+  style.position = 'fixed';
+  style.top = '0';
+  style.left = '0';
+  style.visibility = 'hidden';
+  style.pointerEvents = 'none';
+  style.zIndex = '-1';
+  style.margin = '0';
+  style.boxSizing = 'border-box';
+  style.whiteSpace = 'pre-wrap';
+  style.borderStyle = 'solid';
+  style.borderColor = 'transparent';
+  style.borderWidth = `${cs.borderTopWidth} ${cs.borderRightWidth} ${cs.borderBottomWidth} ${cs.borderLeftWidth}`;
+  style.width = `${ta.clientWidth + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0)}px`;
+  mirrorEl.replaceChildren(document.createTextNode(ta.value.slice(0, index)));
+  const marker = document.createElement('span');
+  marker.textContent = '\u200b';
+  mirrorEl.appendChild(marker);
+
+  const taRect = ta.getBoundingClientRect();
+  const mirrorRect = mirrorEl.getBoundingClientRect();
+  const markerRect = marker.getBoundingClientRect();
+  const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 14) * 1.2;
+  return new DOMRect(
+    taRect.left + markerRect.left - mirrorRect.left - ta.scrollLeft,
+    taRect.top + markerRect.top - mirrorRect.top - ta.scrollTop,
+    0,
+    lineHeight,
+  );
+}
+
+const { popupStyle: overlayStyle, place } = useOverlayPosition({
   anchor: rootEl,
+  anchorRect: () => caretRect(triggerStart.value),
   popup: popupEl,
   visible: open,
   placement: () => 'bottomLeft',
@@ -229,7 +279,10 @@ function detectTrigger() {
   activeIndex.value = filteredOptions.value.findIndex((o) => !o.disabled);
   open.value = true;
   emit('search', query);
-  nextTick(syncWidth);
+  nextTick(() => {
+    syncWidth();
+    place();
+  });
 }
 
 function onInput(e: Event) {
@@ -358,6 +411,9 @@ const textareaOn: KOnPack = {
   focus: (e) => onFocus(e as FocusEvent),
   blur: (e) => onBlur(e as FocusEvent),
   click: detectTrigger,
+  scroll: () => {
+    if (open.value) place();
+  },
 };
 function optionAttrs(option: KMentionsOption, index: number) {
   return {
@@ -409,7 +465,11 @@ defineSlots<{
   render?(scope: KMentionsRenderScope): VNodeChild;
 }>();
 
-onBeforeUnmount(() => close());
+onBeforeUnmount(() => {
+  close();
+  mirrorEl?.remove();
+  mirrorEl = null;
+});
 </script>
 
 <style>
@@ -470,7 +530,7 @@ onBeforeUnmount(() => close());
 .k-mentions--lg .k-mentions__textarea { padding: var(--k-size-sm) var(--k-size); }
 
 .k-mentions__popup {
-  z-index: var(--k-z-index-popup, 1000);
+  z-index: var(--k-z-index-popup);
   min-width: 180px;
   max-height: 220px;
   padding: var(--k-popup-padding);

@@ -476,7 +476,7 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
 .k-colorpicker--lg .k-colorpicker__trigger { min-height: var(--k-control-height-lg); }
 
 .k-colorpicker__popup {
-  z-index: var(--k-z-index-popup, 1000);
+  z-index: var(--k-z-index-popup);
   box-sizing: border-box;
   width: 248px;
   padding: var(--k-popup-padding);

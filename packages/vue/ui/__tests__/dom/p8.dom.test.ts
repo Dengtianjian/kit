@@ -120,6 +120,9 @@ describe('P8 batch 1 static enhancements', () => {
     expect(wrapper.find('.k-border-beam').attributes('style')).toContain('--k-border-beam-color-a: #f00');
     const inactive = mountIn(BorderBeam, { props: { active: false } });
     expect(inactive.find('.k-border-beam__beam').exists()).toBe(false);
+    const paused = mountIn(BorderBeam, { props: { paused: true } });
+    expect(paused.find('.k-border-beam__beam').exists()).toBe(true);
+    expect(paused.classes()).toContain('is-paused');
   });
 });
 
@@ -204,6 +207,10 @@ describe('P8 batch 2 interaction enhancements', () => {
       await nextTick();
       expect(wrapper.find('.k-watermark__layer').exists()).toBe(true);
       expect(wrapper.find('.k-watermark__layer').attributes('style')).toContain('watermark');
+
+      const fullscreen = mountIn(Watermark, { props: { text: '全屏', fullscreen: true } });
+      await nextTick();
+      expect(fullscreen.find('.k-watermark__layer').classes()).toContain('is-fullscreen');
     } finally {
       HTMLCanvasElement.prototype.getContext = originalContext;
       HTMLCanvasElement.prototype.toDataURL = originalData;
@@ -261,6 +268,53 @@ describe('P8 batch 2 interaction enhancements', () => {
     await nextTick();
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ key: 'a' });
     expect(document.querySelector('.k-float-button__menu')).toBeNull();
+  });
+
+  test('FloatButton drags, snaps and suppresses the drag click', async () => {
+    const wrapper = mountIn(FloatButton, { props: { draggable: true, offset: [24, 24] } });
+    await nextTick();
+    const root = document.querySelector('.k-float-button') as HTMLElement;
+    const button = document.querySelector('.k-float-button__button') as HTMLButtonElement;
+
+    button.dispatchEvent(new MouseEvent('pointerdown', { clientX: 100, clientY: 100, button: 0, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 200, clientY: 200, bubbles: true }));
+    await nextTick();
+    expect(root.classList.contains('is-dragging')).toBe(true);
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    await nextTick();
+    expect(root.classList.contains('is-dragging')).toBe(false);
+    expect(root.style.left).toBe('24px');
+    expect(wrapper.emitted('dragEnd')?.[0]?.[0]).toMatchObject({ x: 24, y: 100 });
+    expect(wrapper.emitted('update:coordinate')?.at(-1)?.[0]).toMatchObject({ x: 24, y: 100 });
+
+    button.click();
+    expect(wrapper.emitted('click')).toBeUndefined();
+  });
+
+  test('FloatButton supports content, link mode and object badges', async () => {
+    const wrapper = mountIn(FloatButton, {
+      props: {
+        href: '/help',
+        target: '_blank',
+        content: '帮助',
+        shape: 'square',
+        badge: { count: 120, overflowCount: 99, color: 'rgb(1, 2, 3)' },
+      },
+    });
+    await nextTick();
+    const link = document.querySelector('.k-float-button__button') as HTMLAnchorElement;
+    expect(link.tagName).toBe('A');
+    expect(link.getAttribute('href')).toBe('/help');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(document.querySelector('.k-float-button__description')?.textContent).toContain('帮助');
+    expect(document.querySelector('.k-float-button__badge')?.textContent).toContain('99+');
+    expect((document.querySelector('.k-float-button__badge') as HTMLElement).style.background).toContain('rgb(1, 2, 3)');
+
+    const dot = mountIn(FloatButton, { props: { badge: { dot: true } } });
+    await nextTick();
+    expect(document.querySelectorAll('.k-float-button__badge.is-dot')).toHaveLength(1);
+    expect(dot.exists()).toBe(true);
+    expect(wrapper.exists()).toBe(true);
   });
 
   test('Listbox supports click, keyboard and multiple selection', async () => {

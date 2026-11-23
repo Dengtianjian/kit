@@ -44,17 +44,21 @@
       </div>
     </div>
     <div
-      v-show="isActive || !destroyOnHide"
+      v-if="!destroyOnHide || isActive"
       :id="contentId"
       data-part="content"
       class="k-collapse-item__content"
-      :class="classNames?.content"
+      :class="[classNames?.content, { 'is-open': isActive }]"
       :style="styles?.content"
       role="region"
       :aria-labelledby="headerId"
+      :aria-hidden="!isActive || undefined"
+      :inert="!isActive || undefined"
     >
-      <div class="k-collapse-item__body">
-        <slot />
+      <div class="k-collapse-item__content-inner">
+        <div class="k-collapse-item__body">
+          <slot />
+        </div>
       </div>
     </div>
   </section>
@@ -174,6 +178,19 @@ defineSlots<{
   font-size: var(--k-font-size-sm);
 }
 .k-collapse-item__content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--k-motion-duration-mid) var(--k-motion-ease-out),
+    opacity var(--k-motion-duration-mid) var(--k-motion-ease-out);
+}
+.k-collapse-item__content.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.k-collapse-item__content-inner {
+  min-height: 0;
   overflow: hidden;
 }
 .k-collapse-item__body {
@@ -186,7 +203,8 @@ defineSlots<{
   border-top: 1px solid var(--k-collapse-border);
 }
 @media (prefers-reduced-motion: reduce) {
-  .k-collapse-item__icon {
+  .k-collapse-item__icon,
+  .k-collapse-item__content {
     transition: none;
   }
 }

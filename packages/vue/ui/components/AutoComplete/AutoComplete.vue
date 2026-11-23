@@ -547,7 +547,7 @@ defineSlots<{
   to { transform: rotate(360deg); }
 }
 .k-autocomplete__popup {
-  z-index: var(--k-z-index-popup, 1000);
+  z-index: var(--k-z-index-popup);
   max-height: 240px;
   padding: var(--k-popup-padding);
   overflow-y: auto;

@@ -461,6 +461,14 @@ function onGridKeydown(event: KeyboardEvent) {
 .k-calendar__cell:hover:not(:disabled) {
   background: var(--k-color-fill-secondary);
 }
+.k-calendar__cell.is-today:hover:not(:disabled) {
+  background: var(--k-color-primary-bg-hover);
+}
+.k-calendar__cell.is-selected:hover:not(:disabled) {
+  border-color: var(--k-color-primary-hover);
+  background: var(--k-color-primary-hover);
+  color: #fff;
+}
 .k-calendar__cell:focus-visible {
   box-shadow: 0 0 0 var(--k-control-outline-width) var(--k-control-outline);
 }

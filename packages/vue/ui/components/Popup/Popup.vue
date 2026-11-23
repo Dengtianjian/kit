@@ -63,6 +63,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { CSSProperties } from 'vue';
 import { usePopupHost } from '../../composables/usePopup';
+import { lockBody, unlockBody } from '../../utils/scrollLock';
 
 defineOptions({ name: 'KPopup' });
 
@@ -105,6 +106,18 @@ const emit = defineEmits<{
 
 const { teleportTarget, popupClasses, popupTheme } = usePopupHost();
 const panelRef = ref<HTMLElement | null>(null);
+let bodyLocked = false;
+
+function syncBodyLock(value: boolean) {
+  if (typeof window === 'undefined') return;
+  if (value && !bodyLocked) {
+    lockBody();
+    bodyLocked = true;
+  } else if (!value && bodyLocked) {
+    unlockBody();
+    bodyLocked = false;
+  }
+}
 
 const panelStyle = computed<CSSProperties>(() => ({
   width: typeof props.width === 'number' ? `${props.width}px` : props.width,
@@ -132,6 +145,7 @@ function onKeydown(event: KeyboardEvent) {
 watch(
   open,
   async value => {
+    syncBodyLock(value);
     if (typeof window === 'undefined') return;
     if (value) {
       window.addEventListener('keydown', onKeydown);
@@ -146,6 +160,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  syncBodyLock(false);
   if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeydown);
 });
 
@@ -182,10 +197,13 @@ defineExpose({ close, panel: panelRef });
   padding: 24px;
 }
 .k-popup {
+  --k-popup-max-width: 420px;
+
   position: relative;
   display: flex;
   max-width: 100%;
   max-height: 100%;
+  box-sizing: border-box;
   flex-direction: column;
   background: var(--k-color-bg-elevated);
   box-shadow: var(--k-box-shadow);
@@ -215,6 +233,14 @@ defineExpose({ close, panel: panelRef });
 }
 .k-popup.is-round {
   overflow: hidden;
+}
+@media (min-width: 768px) {
+  .k-popup--bottom {
+    width: min(100%, var(--k-popup-max-width));
+  }
+  .k-popup--top {
+    width: min(100%, var(--k-popup-max-width));
+  }
 }
 .k-popup--bottom.has-safe-area {
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -254,6 +280,7 @@ defineExpose({ close, panel: panelRef });
   flex: 1;
   padding: 12px 18px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--k-color-text-secondary);
   font-size: var(--k-font-size);
   line-height: 1.6;

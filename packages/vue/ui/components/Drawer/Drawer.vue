@@ -285,7 +285,7 @@ defineSlots<{
 
   position: fixed;
   inset: 0;
-  z-index: var(--k-z-index-popup-base);
+  z-index: var(--k-z-index-drawer);
   font-family: inherit;
 }
 .k-drawer--sm {

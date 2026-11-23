@@ -13,7 +13,7 @@
           data-part="root"
           class="k-action-sheet"
           :class="[classNames?.root, { 'has-safe-area': safeArea }]"
-          :style="styles?.root"
+          :style="panelStyle"
           role="dialog"
           aria-modal="true"
           :aria-label="ariaLabel || title || '操作面板'"
@@ -76,9 +76,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { CSSProperties, Component } from 'vue';
 import { usePopupHost } from '../../composables/usePopup';
+import { lockBody, unlockBody } from '../../utils/scrollLock';
 
 defineOptions({ name: 'KActionSheet' });
 
@@ -106,6 +107,7 @@ interface KActionSheetProps {
   cancelText?: string;
   closeOnMask?: boolean;
   safeArea?: boolean;
+  width?: number | string;
   ariaLabel?: string;
   classNames?: Partial<Record<ActionSheetPart, string>>;
   styles?: Partial<Record<ActionSheetPart, CSSProperties>>;
@@ -120,6 +122,7 @@ const props = withDefaults(defineProps<KActionSheetProps>(), {
   cancelText: '取消',
   closeOnMask: true,
   safeArea: true,
+  width: undefined,
   ariaLabel: undefined,
 });
 
@@ -132,6 +135,24 @@ const emit = defineEmits<{
 
 const { teleportTarget, popupClasses, popupTheme } = usePopupHost();
 const panelRef = ref<HTMLElement | null>(null);
+let bodyLocked = false;
+
+function syncBodyLock(value: boolean) {
+  if (typeof window === 'undefined') return;
+  if (value && !bodyLocked) {
+    lockBody();
+    bodyLocked = true;
+  } else if (!value && bodyLocked) {
+    unlockBody();
+    bodyLocked = false;
+  }
+}
+const panelStyle = computed<CSSProperties>(() => ({
+  ...(props.width != null
+    ? { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
+    : {}),
+  ...(props.styles?.root ?? {}),
+}));
 
 const actionGridStyle = computed<CSSProperties>(() =>
   props.layout === 'grid'
@@ -169,12 +190,15 @@ function onKeydown(event: KeyboardEvent) {
 watch(
   open,
   async value => {
+    syncBodyLock(value);
     if (!value) return;
     await nextTick();
     panelRef.value?.focus?.();
   },
   { immediate: true },
 );
+
+onBeforeUnmount(() => syncBodyLock(false));
 
 defineExpose({ close, panel: panelRef });
 </script>
@@ -190,14 +214,24 @@ defineExpose({ close, panel: panelRef });
   background: color-mix(in oklab, #000, transparent 55%);
 }
 .k-action-sheet {
+  --k-action-sheet-max-width: 420px;
+
   width: 100%;
+  max-width: 100%;
   max-height: 82vh;
+  box-sizing: border-box;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--k-border-radius-xl) var(--k-border-radius-xl) 0 0;
   background: var(--k-color-bg-elevated);
   color: var(--k-color-text);
   font-family: var(--k-font-family);
   outline: none;
+}
+@media (min-width: 768px) {
+  .k-action-sheet {
+    width: min(100%, var(--k-action-sheet-max-width));
+  }
 }
 .k-action-sheet.has-safe-area {
   padding-bottom: env(safe-area-inset-bottom, 0px);

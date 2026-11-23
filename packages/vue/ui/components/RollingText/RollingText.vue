@@ -37,28 +37,41 @@ import type { CSSProperties } from 'vue';
 
 defineOptions({ name: 'KRollingText' });
 
+export type KRollingSpeed = 'fast' | 'normal' | 'slow';
+export type KRollingTiming = 'linear' | 'ease-out';
 type RollingTextPart = 'root' | 'char' | 'track';
 
 interface KRollingTextProps {
   value?: string | number;
   duration?: number;
+  speed?: KRollingSpeed;
+  timing?: KRollingTiming;
   height?: number | string;
   classNames?: Partial<Record<RollingTextPart, string>>;
   styles?: Partial<Record<RollingTextPart, CSSProperties>>;
 }
 
+const SPEED_DURATION: Record<KRollingSpeed, number> = {
+  fast: 350,
+  normal: 700,
+  slow: 1100,
+};
+
 const props = withDefaults(defineProps<KRollingTextProps>(), {
   value: 0,
-  duration: 600,
+  duration: undefined,
+  speed: 'normal',
+  timing: 'ease-out',
   height: undefined,
 });
 
 const chars = computed(() => Array.from(String(props.value)));
 const rootStyle = computed<CSSProperties>(() => ({
-  '--k-rolling-duration': `${Math.max(props.duration, 0)}ms`,
+  '--k-rolling-duration': `${Math.max(props.duration ?? SPEED_DURATION[props.speed], 0)}ms`,
+  '--k-rolling-timing': props.timing === 'linear' ? 'linear' : 'var(--k-motion-ease-out)',
   height: typeof props.height === 'number' ? `${props.height}px` : props.height,
   ...(props.styles?.root ?? {}),
-}));
+}) as CSSProperties);
 
 function trackStyle(target: number) {
   return { transform: `translateY(-${target * 10}%)` };
@@ -67,7 +80,8 @@ function trackStyle(target: number) {
 
 <style>
 .k-rolling-text {
-  --k-rolling-duration: 600ms;
+  --k-rolling-duration: 700ms;
+  --k-rolling-timing: var(--k-motion-ease-out);
   --k-rolling-height: 1.2em;
 
   display: inline-flex;
@@ -85,7 +99,7 @@ function trackStyle(target: number) {
   position: relative;
   display: inline-flex;
   height: var(--k-rolling-height);
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   overflow: hidden;
 }
@@ -95,7 +109,7 @@ function trackStyle(target: number) {
 .k-rolling-text__track {
   display: flex;
   flex-direction: column;
-  transition: transform var(--k-rolling-duration) var(--k-motion-ease-out);
+  transition: transform var(--k-rolling-duration) var(--k-rolling-timing);
 }
 .k-rolling-text__track > span {
   display: flex;

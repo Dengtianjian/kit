@@ -10,7 +10,7 @@
       v-if="layerImage"
       data-part="layer"
       class="k-watermark__layer"
-      :class="classNames?.layer"
+      :class="[classNames?.layer, { 'is-fullscreen': fullscreen }]"
       :style="[layerStyle, styles?.layer]"
       aria-hidden="true"
     />
@@ -38,6 +38,7 @@ interface KWatermarkProps {
   opacity?: number;
   imageWidth?: number;
   zIndex?: number;
+  fullscreen?: boolean;
   classNames?: Partial<Record<WatermarkPart, string>>;
   styles?: Partial<Record<WatermarkPart, CSSProperties>>;
 }
@@ -54,6 +55,7 @@ const props = withDefaults(defineProps<KWatermarkProps>(), {
   opacity: 1,
   imageWidth: 48,
   zIndex: 9,
+  fullscreen: false,
 });
 
 const layerImage = ref('');
@@ -146,5 +148,8 @@ onBeforeUnmount(() => {
   inset: 0;
   pointer-events: none;
   user-select: none;
+}
+.k-watermark__layer.is-fullscreen {
+  position: fixed;
 }
 </style>

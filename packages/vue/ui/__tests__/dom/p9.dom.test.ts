@@ -232,16 +232,25 @@ describe('P9 mobile bars and inputs', () => {
     expect(wrapper.emitted('delete')?.[0]).toEqual(['1']);
   });
 
-  test('PasswordInput completes numeric passwords', async () => {
+  test('PasswordInput is a KPinInput compatibility preset', async () => {
     const wrapper = mountIn(KPasswordInput, { props: { length: 6 } });
-    const input = wrapper.find('.k-password-input__input');
-    (input.element as HTMLInputElement).value = '12a346';
-    await input.trigger('input');
+    const inputs = wrapper.findAll('.k-pin-input__item');
+    expect(inputs).toHaveLength(6);
+    expect(inputs[0].attributes('type')).toBe('password');
+    expect(wrapper.find('.k-password-input__placeholder').exists()).toBe(true);
+
+    (inputs[0].element as HTMLInputElement).value = '12a346';
+    await inputs[0].trigger('input');
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['12346']);
-    (input.element as HTMLInputElement).value = '123456';
-    await input.trigger('input');
+
+    (inputs[0].element as HTMLInputElement).value = '123456';
+    await inputs[0].trigger('input');
     expect(wrapper.emitted('complete')?.[0]).toEqual(['123456']);
-    expect(wrapper.findAll('.k-password-input__dot')).toHaveLength(6);
+
+    (wrapper.vm as unknown as { clear: () => void }).clear();
+    await nextTick();
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['']);
+    expect(wrapper.find('.k-password-input__placeholder').exists()).toBe(true);
   });
 
   test('PasscodeInput forwards masking and length to PinInput', () => {
@@ -275,6 +284,110 @@ describe('P9 floating surfaces and feedback', () => {
     expect(document.querySelector('.k-popup--center')).not.toBeNull();
     (document.querySelector('.k-popup__close') as HTMLButtonElement)?.click();
     expect(popup.exists()).toBe(true);
+  });
+
+  test('FloatingPanel drag snaps between anchors and exposes setHeight', async () => {
+    const panel = mountIn(KFloatingPanel, {
+      props: {
+        open: true,
+        draggable: true,
+        mask: false,
+        height: 260,
+        anchors: [120, 260, 480],
+        title: '拖拽面板',
+      },
+    });
+    await nextTick();
+    const root = document.querySelector('.k-floating-panel') as HTMLElement;
+    expect(root.style.height).toBe('260px');
+    expect(root.getAttribute('aria-modal')).toBe('false');
+    expect(root.classList.contains('is-draggable')).toBe(true);
+
+    (panel.vm as unknown as { setHeight: (h: number, o?: { immediate?: boolean }) => void })
+      .setHeight(480, { immediate: true });
+    await nextTick();
+    expect(root.style.height).toBe('480px');
+
+    const handle = document.querySelector('.k-floating-panel__handle') as HTMLElement;
+    handle.dispatchEvent(new MouseEvent('pointerdown', { clientY: 500, button: 0, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientY: 580, bubbles: true }));
+    await nextTick();
+    expect(root.style.height).toBe('400px');
+    expect(panel.emitted('heightChange')?.at(-1)?.[0]).toBe(400);
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  });
+
+  test('FloatingPanel contentDraggable starts from the content area below max', async () => {
+    const panel = mountIn(KFloatingPanel, {
+      props: {
+        open: true,
+        draggable: true,
+        contentDraggable: true,
+        height: 260,
+        anchors: [260, 480],
+      },
+      slots: { default: '<div style="height: 600px">长内容</div>' },
+    });
+    await nextTick();
+    const root = document.querySelector('.k-floating-panel') as HTMLElement;
+    const body = document.querySelector('.k-floating-panel__body') as HTMLElement;
+    body.dispatchEvent(new MouseEvent('pointerdown', { clientY: 500, button: 0, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientY: 400, bubbles: true }));
+    await nextTick();
+    expect(root.style.height).toBe('360px');
+    expect(panel.emitted('heightChange')?.at(-1)?.[0]).toBe(360);
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  });
+
+  test('FloatingPanel dragHandleOnly ignores header drag but keeps the handle active', async () => {
+    const panel = mountIn(KFloatingPanel, {
+      props: {
+        open: true,
+        draggable: true,
+        dragHandleOnly: true,
+        height: 260,
+        anchors: [260, 480],
+        title: '仅手柄',
+      },
+    });
+    await nextTick();
+    const root = document.querySelector('.k-floating-panel') as HTMLElement;
+    const header = document.querySelector('.k-floating-panel__header') as HTMLElement;
+    header.dispatchEvent(new MouseEvent('pointerdown', { clientY: 500, button: 0, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientY: 400, bubbles: true }));
+    await nextTick();
+    expect(root.style.height).toBe('260px');
+
+    const handle = document.querySelector('.k-floating-panel__handle') as HTMLElement;
+    handle.dispatchEvent(new MouseEvent('pointerdown', { clientY: 500, button: 0, bubbles: true }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientY: 400, bubbles: true }));
+    await nextTick();
+    expect(root.style.height).toBe('360px');
+    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+  });
+
+  test('bottom panels lock body scroll until the last one closes', async () => {
+    const popup = mountIn(KPopup, { props: { open: true } });
+    const picker = mountIn(KPicker, {
+      props: {
+        open: true,
+        columns: [{ options: [{ label: 'A', value: 'a' }] }],
+      },
+    });
+    const sheet = mountIn(KActionSheet, { props: { open: true } });
+    const panel = mountIn(KFloatingPanel, { props: { open: true } });
+    await nextTick();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    await popup.setProps({ open: false });
+    await picker.setProps({ open: false });
+    await sheet.setProps({ open: false });
+    await nextTick();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    await panel.setProps({ open: false });
+    await nextTick();
+    expect(document.body.style.overflow).toBe('');
   });
 
   test('CenterPopup forces center placement', async () => {
@@ -330,6 +443,19 @@ describe('P9 countdown, rolling text and signature', () => {
     expect(tracks[1].attributes('style')).toContain('translateY(-20%)');
     await wrapper.setProps({ value: 43 });
     expect(wrapper.findAll('.k-rolling-text__track')[1].attributes('style')).toContain('translateY(-30%)');
+  });
+
+  test('RollingText speed presets and timing are overridable', () => {
+    const fast = mountIn(KRollingText, { props: { value: 12, speed: 'fast', timing: 'linear' } });
+    expect(fast.attributes('style')).toContain('--k-rolling-duration: 350ms');
+    expect(fast.attributes('style')).toContain('--k-rolling-timing: linear');
+
+    const slow = mountIn(KRollingText, { props: { value: 12, speed: 'slow' } });
+    expect(slow.attributes('style')).toContain('--k-rolling-duration: 1100ms');
+    expect(slow.attributes('style')).toContain('--k-rolling-timing: var(--k-motion-ease-out)');
+
+    const explicit = mountIn(KRollingText, { props: { value: 12, speed: 'fast', duration: 1200 } });
+    expect(explicit.attributes('style')).toContain('--k-rolling-duration: 1200ms');
   });
 
   test('Signature clears and exposes data URL', async () => {
