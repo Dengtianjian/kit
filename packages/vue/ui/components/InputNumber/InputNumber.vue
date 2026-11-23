@@ -23,11 +23,17 @@
       :disabled="disabled"
       :readonly="readonly"
       :id="id"
+      :before="before"
+      :after="after"
       inputmode="decimal"
       @focus="onFocus"
       @blur="onBlur"
       @keydown="onKeydown"
-    />
+    >
+      <template v-for="name in forwardedSlotNames()" :key="name" #[name]>
+        <slot :name="name" />
+      </template>
+    </KInput>
     <span
       v-if="showStep"
       data-part="step"
@@ -82,6 +88,10 @@ export interface KInputNumberRenderScope {
   readonly: boolean | undefined;
   controls: boolean;
   id: string | undefined;
+  /** 前置组合标签文本原值（插槽内容不进 scope） */
+  before: string | number | undefined;
+  /** 后置组合标签文本原值（插槽内容不进 scope） */
+  after: string | number | undefined;
   /** 数值态（v-model） */
   value: number | null;
   /** 文本态（输入中间态 "1."、"-" 不回填）；自绘输入框绑它 */
@@ -120,6 +130,10 @@ interface KInputNumberProps {
   /** 右侧步进列开关（antd controls 语义） */
   controls?: boolean;
   id?: string;
+  /** 前置组合标签（纯文本；#before 插槽优先），透传内层 KInput */
+  before?: string | number;
+  /** 后置组合标签（纯文本；#after 插槽优先），透传内层 KInput */
+  after?: string | number;
   /** 自定义渲染闭包（#render 插槽优先）；提供时整件视觉输出被替换 */
   render?: KRenderFn<KInputNumberRenderScope>;
   classNames?: Partial<Record<NumberPart, string>>;
@@ -240,6 +254,11 @@ const showStep = computed(() => props.controls && !props.disabled && !props.read
 const rootAttrs = { 'data-part': 'root' };
 const slots = useSlots();
 
+/** 只转发内容位插槽，避免把自身 render 插槽误传给内层 KInput（会触发其 headless 模式） */
+function forwardedSlotNames() {
+  return ['before', 'after', 'prefix', 'suffix'].filter(name => Boolean(slots[name]));
+}
+
 const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInputNumberRenderScope>(
   () => props.render,
   () => ({
@@ -255,6 +274,8 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
     readonly: props.readonly,
     controls: props.controls,
     id: props.id,
+    before: props.before,
+    after: props.after,
     value: model.value,
     text: text.value,
     showStep: showStep.value,
@@ -273,6 +294,10 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
 );
 
 defineSlots<{
+  before?(): VNodeChild;
+  after?(): VNodeChild;
+  prefix?(): VNodeChild;
+  suffix?(): VNodeChild;
   render?(scope: KInputNumberRenderScope): VNodeChild;
 }>();
 
@@ -342,6 +367,11 @@ defineExpose({
 .k-input-number .k-input--borderless ~ .k-input-number__step {
   border-left: none;
 }
+/* 有步进列时 after 标签紧邻步进列：右圆角压平，避免与步进列之间露出圆弧 */
+.k-input-number--controls .k-input__addon--after {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
 
 @media (hover: none) {
   /* 触屏步进按钮纵向命中区不足：收起步进列，改用数字键盘输入（inputmode=decimal） */
@@ -350,6 +380,11 @@ defineExpose({
   }
   .k-input-number--controls .k-input {
     padding-right: var(--k-input-padding-x);
+  }
+  /* 步进列收起后 after 标签回到外壳右缘，恢复右圆角 */
+  .k-input-number--controls .k-input__addon--after {
+    border-start-end-radius: calc(var(--k-input-radius) - var(--k-input-border-width));
+    border-end-end-radius: calc(var(--k-input-radius) - var(--k-input-border-width));
   }
 }
 </style>
