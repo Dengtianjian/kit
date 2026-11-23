@@ -9,7 +9,7 @@
     ref="rootEl"
     v-bind="rootAttrs"
     :class="[classes, classNames?.root]"
-    :style="styles?.root"
+    :style="[styles?.root, gradientStyle]"
     v-on="rootOn"
   >
     <span v-if="loading" data-part="loading" :class="['k-button__spinner', classNames?.loading]" :style="styles?.loading">
@@ -44,6 +44,17 @@ type ButtonVariant = 'outlined' | 'filled' | 'tonal' | 'text' | 'quiet' | 'dashe
 type ButtonShape = 'default' | 'round' | 'circle' | 'square';
 type ButtonPart = 'root' | 'loading' | 'icon' | 'content';
 
+export type KButtonGradientPreset = 'primary' | 'sunset' | 'ocean' | 'aurora' | 'candy';
+export interface KButtonGradient {
+  /** 起始色；缺省取 type 语义色 */
+  from?: string;
+  /** 结束色；缺省取语义色压暗 22% */
+  to?: string;
+  /** 渐变角度（deg），缺省 135 */
+  angle?: number;
+}
+export type KButtonGradientValue = boolean | KButtonGradientPreset | KButtonGradient;
+
 /** headless scope：#render 插槽 / render prop 闭包参数；绑定包 spread 到自绘节点才继承逻辑 */
 export interface KButtonRenderScope {
   type: ButtonType;
@@ -62,6 +73,8 @@ export interface KButtonRenderScope {
   /** 派生标签：有 href = a，否则 button */
   tag: 'a' | 'button';
   hasIcon: boolean;
+  /** 生效的渐变值；不支持的类型/变体组合为 false */
+  gradient: KButtonGradientValue;
   /** 波纹锚点（默认视觉用；自绘可绑可不绑） */
   rootEl: typeof rootEl;
   /** 原生语义包：type/href/target/disabled/aria-disabled/aria-busy + data-part */
@@ -89,6 +102,9 @@ interface KButtonProps {
   icon?: Component | null;
   /** 图标位置：start = 文字前（缺省），end = 文字后，top / bottom = 文字上 / 下（按钮转纵向） */
   iconPlacement?: 'start' | 'end' | 'top' | 'bottom';
+  /** 渐变背景：true / 'primary' 跟随 type 语义色；'sunset' | 'ocean' | 'aurora' | 'candy' 为固定色组；对象自定义 from/to/angle。
+   *  仅 primary/success/warning/danger/info × variant=outlined 生效 */
+  gradient?: KButtonGradientValue;
   /** 点击波纹开关：prop > Provider defaults.KButton.wave > Provider wave.disabled 取反 > 开 */
   wave?: boolean;
   nativeType?: 'button' | 'submit' | 'reset';
@@ -107,6 +123,7 @@ const props = withDefaults(defineProps<KButtonProps>(), {
   block: false,
   icon: null,
   iconPlacement: 'start',
+  gradient: false,
   nativeType: 'button',
   // 显式 undefined：Vue 对纯 Boolean 型且无缺省的 prop 缺省填 false，会吞掉「未传」三态
   wave: undefined,
@@ -137,6 +154,28 @@ const isDisabled = computed(() => props.disabled);
 const tag = computed(() => (props.href ? 'a' : 'button'));
 const hasIcon = computed(() => Boolean(props.icon) || Boolean(slots.icon));
 
+const SOLID_GRADIENT_TYPES: ButtonType[] = ['primary', 'success', 'warning', 'danger', 'info'];
+const gradientActive = computed(
+  () =>
+    Boolean(props.gradient) &&
+    props.variant === 'outlined' &&
+    SOLID_GRADIENT_TYPES.includes(props.type),
+);
+const gradientPreset = computed<KButtonGradientPreset | null>(() => {
+  if (!gradientActive.value) return null;
+  if (props.gradient === true) return 'primary';
+  return typeof props.gradient === 'string' ? props.gradient : null;
+});
+const gradientStyle = computed<CSSProperties | undefined>(() => {
+  const g = props.gradient;
+  if (!gradientActive.value || typeof g !== 'object' || g === null) return undefined;
+  return {
+    '--k-button-gradient-from': g.from ?? 'var(--k-button-c)',
+    '--k-button-gradient-to': g.to ?? 'color-mix(in oklab, var(--k-button-c) 78%, #000)',
+    '--k-button-gradient-angle': `${g.angle ?? 135}deg`,
+  } as CSSProperties;
+});
+
 /* 点击波纹（对齐 antd v5 Wave）：摘类→强制重排→挂类重启动画。
    曾用 waving ref + nextTick 摘挂，同帧内 Vue 批处理不产生真实绘制，连点波纹时有时无（2026-11-17 修复） */
 const rootEl = ref<HTMLElement>();
@@ -163,6 +202,9 @@ const classes = computed(() => [
     'k-button--icon-end': props.iconPlacement === 'end',
     'k-button--icon-top': props.iconPlacement === 'top',
     'k-button--icon-bottom': props.iconPlacement === 'bottom',
+    'k-button--gradient': gradientActive.value,
+    [`k-button--gradient-${gradientPreset.value}`]: gradientPreset.value,
+    'k-button--gradient-custom': gradientActive.value && typeof props.gradient === 'object',
   },
 ]);
 
@@ -202,6 +244,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KButt
     target: props.target,
     icon: props.icon,
     iconPlacement: props.iconPlacement,
+    gradient: gradientActive.value ? props.gradient : false,
     nativeType: props.nativeType,
     tag: tag.value,
     hasIcon: hasIcon.value,
@@ -223,6 +266,9 @@ if (import.meta.env.DEV) {
   // antd 的 type=text 在 kit 里是 variant=text；误写会落成无效 type 类名且无任何 hover 反馈
   if (!['default', 'primary', 'success', 'warning', 'danger', 'info', 'link'].includes(props.type)) {
     console.warn(`[KButton] 无效 type="${props.type}"，text/quiet/dashed/outlined/filled/tonal/ghost/plain/soft/border 请改用 variant`);
+  }
+  if (props.gradient && !gradientActive.value) {
+    console.warn('[KButton] gradient 仅支持 primary/success/warning/danger/info × variant=outlined，当前组合已忽略');
   }
   if (props.shape === 'circle' && slots.default) {
     console.warn('[KButton] shape=circle 要求 icon-only，文字内容将被裁切');
@@ -257,7 +303,8 @@ if (import.meta.env.DEV) {
   padding: 0 var(--k-button-padding-x);
   border: var(--k-line-width) var(--k-line-type) var(--k-button-border-color);
   border-radius: var(--k-button-radius);
-  background: var(--k-button-bg);
+  background-color: var(--k-button-bg);
+  background-image: var(--k-button-bg-image, none);
   color: var(--k-button-text-color);
   font-family: var(--k-font-family);
   font-size: var(--k-button-font-size);
@@ -482,6 +529,68 @@ if (import.meta.env.DEV) {
 .k-button--link.is-disabled {
   --k-button-bg: transparent;
   --k-button-border-color: transparent;
+}
+
+/* ---------- 渐变背景（仅语义实底 × outlined；其它组合由脚本忽略并 dev 告警） ---------- */
+.k-button--gradient {
+  position: relative;
+  isolation: isolate;
+  --k-button-gradient-angle: 135deg;
+  --k-button-gradient-from: var(--k-button-c);
+  --k-button-gradient-to: color-mix(in oklab, var(--k-button-c) 78%, #000);
+  --k-button-bg: transparent;
+  --k-button-bg-image: linear-gradient(
+    var(--k-button-gradient-angle),
+    var(--k-button-gradient-from),
+    var(--k-button-gradient-to)
+  );
+  --k-button-text-color: var(--k-color-text-light-solid);
+  --k-button-wave-color: color-mix(in oklab, var(--k-button-gradient-from) 24%, transparent);
+}
+
+/* primary 跟随 --k-button-c；其余为固定多色组 */
+.k-button--gradient-sunset { --k-button-gradient-from: #ea580c; --k-button-gradient-to: #db2777; }
+.k-button--gradient-ocean { --k-button-gradient-from: #0e7490; --k-button-gradient-to: #1d4ed8; }
+.k-button--gradient-aurora { --k-button-gradient-from: #7c3aed; --k-button-gradient-to: #0e7490; }
+.k-button--gradient-candy { --k-button-gradient-from: #db2777; --k-button-gradient-to: #7c3aed; }
+
+/* 边框透明压过语义 outlined 的 hover/active 边框规则 */
+:is(.k-button--primary, .k-button--success, .k-button--warning, .k-button--danger, .k-button--info).k-button--outlined.k-button--gradient:not(.is-disabled),
+:is(.k-button--primary, .k-button--success, .k-button--warning, .k-button--danger, .k-button--info).k-button--outlined.k-button--gradient:hover:not(.is-disabled),
+:is(.k-button--primary, .k-button--success, .k-button--warning, .k-button--danger, .k-button--info).k-button--outlined.k-button--gradient:active:not(.is-disabled) {
+  --k-button-bg: transparent;
+  --k-button-border-color: transparent;
+}
+
+/* 状态叠加层：只压背景不染文字；隔离层内 z-index:-1 → 背景之上、内容之下 */
+.k-button--gradient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: transparent;
+  pointer-events: none;
+  transition: background-color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
+}
+.k-button--gradient:hover:not(.is-disabled)::after {
+  background-color: rgb(255 255 255 / 0.08);
+}
+.k-button--gradient:active:not(.is-disabled)::after {
+  background-color: rgb(0 0 0 / 0.12);
+}
+.k-button--gradient.is-disabled {
+  --k-button-bg-image: none;
+}
+.k-button--gradient.is-disabled::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-button--gradient::after { transition: none; }
+}
+@media (hover: none) {
+  /* 触屏无 hover：只保留按压缩暗，避免点击后 hover 提亮粘住 */
+  .k-button--gradient:hover:not(.is-disabled)::after { background-color: transparent; }
 }
 
 .k-button--default.k-button--outlined:hover:not(.is-disabled),
