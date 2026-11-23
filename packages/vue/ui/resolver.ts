@@ -19,8 +19,8 @@ const GROUP_FILE: Record<string, string> = {
   KTitle: 'Typography/Title',
   KParagraph: 'Typography/Paragraph',
   KText: 'Typography/Text',
-  KRow: 'Grid/Row',
-  KCol: 'Grid/Col',
+  KGrid: 'Grid/Grid',
+  KGridItem: 'Grid/GridItem',
   KLayout: 'Layout/Layout',
   KLayoutHeader: 'Layout/Header',
   KLayoutSider: 'Layout/Sider',
@@ -49,7 +49,7 @@ const GROUP_FILE: Record<string, string> = {
 
 export function KResolver(): (name: string) => KResolverResult | undefined {
   return (name: string) => {
-    // 仅 K + 大写字母开头的组件名参与（KButton、KRow…）
+    // 仅 K + 大写字母开头的组件名参与（KButton、KGrid…）
     if (!/^K[A-Z]/.test(name)) return undefined;
     // KButton → Button/Button.vue；分组件直接用表内相对路径
     const path = GROUP_FILE[name] ?? `${name.slice(1)}/${name.slice(1)}`;
