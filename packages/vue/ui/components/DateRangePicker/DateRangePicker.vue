@@ -78,7 +78,7 @@
           ref="popupEl"
           v-bind="popupAttrs"
           class="k-daterange__popup"
-          :class="[classNames?.panel, { 'has-presets': !!presets?.length }]"
+          :class="[classNames?.panel, { 'has-presets': !!presets?.length, 'has-time': showTime }]"
           :style="styles?.panel"
           role="dialog"
           aria-label="日期范围选择"
@@ -150,76 +150,40 @@
               </div>
             </section>
           </div>
+          <div v-if="showTime" ref="timeEl" class="k-daterange__time">
+            <div
+              v-for="group in timeGroups"
+              :key="group.key"
+              class="k-daterange__time-group"
+              :class="{ 'is-active': activeEdge === group.key }"
+              @focusin="activeEdge = group.key"
+            >
+              <span class="k-daterange__time-label">{{ group.label }}</span>
+              <div class="k-daterange__time-columns">
+                <div
+                  v-for="column in TIME_COLUMNS"
+                  :key="column.unit"
+                  class="k-daterange__time-column"
+                  role="listbox"
+                  :aria-label="`${group.label}${column.label}`"
+                >
+                  <button
+                    v-for="n in column.values"
+                    :key="n"
+                    type="button"
+                    class="k-daterange__time-cell"
+                    :class="{ 'is-selected': group.value != null && timePart(group.value, column.unit) === n }"
+                    :data-selected="group.value != null && timePart(group.value, column.unit) === n ? 'true' : undefined"
+                    role="option"
+                    :aria-selected="group.value != null && timePart(group.value, column.unit) === n"
+                    :disabled="group.value == null"
+                    @mousedown.prevent
+                    @click.stop="updateTimePart(group.key, column.unit, n)"
+                  >{{ formatTimeLabel(n) }}</button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div v-if="showTime" class="k-daterange__time">
-            <div
-              class="k-daterange__time-row"
-              :class="{ 'is-active': activeEdge === 'start' }"
-              @focusin="activeEdge = 'start'"
-            >
-              <span class="k-daterange__time-label">开始</span>
-              <select
-                class="k-daterange__time-select"
-                aria-label="开始小时"
-                :disabled="draftStart == null"
-                :value="timePart(draftStart, 'hour')"
-                @change="setTimePart('start', 'hour', $event)"
-              >
-                <option v-for="h in HOURS" :key="h" :value="h">{{ String(h).padStart(2, '0') }}</option>
-              </select>
-              <select
-                class="k-daterange__time-select"
-                aria-label="开始分钟"
-                :disabled="draftStart == null"
-                :value="timePart(draftStart, 'minute')"
-                @change="setTimePart('start', 'minute', $event)"
-              >
-                <option v-for="m in SIXTY" :key="m" :value="m">{{ String(m).padStart(2, '0') }}</option>
-              </select>
-              <select
-                class="k-daterange__time-select"
-                aria-label="开始秒"
-                :disabled="draftStart == null"
-                :value="timePart(draftStart, 'second')"
-                @change="setTimePart('start', 'second', $event)"
-              >
-                <option v-for="s in SIXTY" :key="s" :value="s">{{ String(s).padStart(2, '0') }}</option>
-              </select>
-            </div>
-            <div
-              class="k-daterange__time-row"
-              :class="{ 'is-active': activeEdge === 'end' }"
-              @focusin="activeEdge = 'end'"
-            >
-              <span class="k-daterange__time-label">结束</span>
-              <select
-                class="k-daterange__time-select"
-                aria-label="结束小时"
-                :disabled="draftEnd == null"
-                :value="timePart(draftEnd, 'hour')"
-                @change="setTimePart('end', 'hour', $event)"
-              >
-                <option v-for="h in HOURS" :key="h" :value="h">{{ String(h).padStart(2, '0') }}</option>
-              </select>
-              <select
-                class="k-daterange__time-select"
-                aria-label="结束分钟"
-                :disabled="draftEnd == null"
-                :value="timePart(draftEnd, 'minute')"
-                @change="setTimePart('end', 'minute', $event)"
-              >
-                <option v-for="m in SIXTY" :key="m" :value="m">{{ String(m).padStart(2, '0') }}</option>
-              </select>
-              <select
-                class="k-daterange__time-select"
-                aria-label="结束秒"
-                :disabled="draftEnd == null"
-                :value="timePart(draftEnd, 'second')"
-                @change="setTimePart('end', 'second', $event)"
-              >
-                <option v-for="s in SIXTY" :key="s" :value="s">{{ String(s).padStart(2, '0') }}</option>
-              </select>
-            </div>
           </div>
           <div class="k-daterange__footer" :class="classNames?.footer" :style="styles?.footer">
             <span class="k-daterange__hint">
@@ -261,6 +225,7 @@ import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
 import { kDayjs, formatPicker, buildRows, panelTitle, WEEKDAYS } from '../../utils/date';
 import type { KDateCell } from '../../utils/date';
+import { formatTimeLabel } from '../../utils/time';
 
 defineOptions({ name: 'KDateRangePicker' });
 
@@ -376,6 +341,7 @@ const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 
 const rootEl = ref<HTMLElement | null>(null);
 const popupEl = ref<HTMLElement | null>(null);
+const timeEl = ref<HTMLElement | null>(null);
 const startInputEl = ref<HTMLInputElement | null>(null);
 const endInputEl = ref<HTMLInputElement | null>(null);
 
@@ -525,6 +491,7 @@ function openAt(edge: 'start' | 'end') {
     dayTs(Date.now());
   open.value = true;
   void nextTick(() => place());
+  if (props.showTime) void scrollTimeToSelected();
 }
 
 function onInputClick(edge: 'start' | 'end') {
@@ -571,6 +538,7 @@ function pickTs(ts: number, disabled = false) {
     draftEnd.value = null;
     activeEdge.value = 'end';
     endInputEl.value?.focus();
+    if (props.showTime) void scrollTimeToSelected();
     return;
   }
   if (props.showTime) {
@@ -590,6 +558,7 @@ function pickTs(ts: number, disabled = false) {
   hoverTs.value = null;
   if (props.showTime) {
     activeEdge.value = 'end';
+    void scrollTimeToSelected();
     return;
   }
   commit();
@@ -638,15 +607,33 @@ function updateTimePart(edge: 'start' | 'end', unit: 'hour' | 'minute' | 'second
   else draftEnd.value = next;
 }
 
-function setTimePart(edge: 'start' | 'end', unit: 'hour' | 'minute' | 'second', event: Event) {
-  updateTimePart(edge, unit, Number((event.target as HTMLSelectElement).value));
-}
-
 function timeOptions(count: number): number[] {
   return Array.from({ length: count }, (_, i) => i);
 }
 const HOURS = timeOptions(24);
 const SIXTY = timeOptions(60);
+type TimeUnit = 'hour' | 'minute' | 'second';
+const TIME_COLUMNS = [
+  { unit: 'hour' as TimeUnit, label: '小时', values: HOURS },
+  { unit: 'minute' as TimeUnit, label: '分钟', values: SIXTY },
+  { unit: 'second' as TimeUnit, label: '秒', values: SIXTY },
+];
+const timeGroups = computed(() => [
+  { key: 'start' as const, label: '开始', value: draftStart.value },
+  { key: 'end' as const, label: '结束', value: draftEnd.value },
+]);
+
+/** 滚列是自建列表（非原生 select）：打开/落日期后把选中项滚到列中部 */
+async function scrollTimeToSelected() {
+  await nextTick();
+  const root = timeEl.value;
+  if (!root) return;
+  root.querySelectorAll<HTMLElement>('.k-daterange__time-column').forEach((column) => {
+    const cell = column.querySelector<HTMLElement>('[data-selected="true"]');
+    if (!cell) return;
+    column.scrollTop = cell.offsetTop - column.clientHeight / 2 + cell.offsetHeight / 2;
+  });
+}
 
 function pick(cell: KDateRangeCell) {
   pickTs(cell.ts, cell.disabled);
@@ -1013,9 +1000,10 @@ defineExpose({
 /* ---------- 弹层与双面板 ---------- */
 .k-daterange__popup {
   --k-daterange-cell-h: 32px;
+  --k-daterange-panel-width: 590px;
   z-index: var(--k-z-index-dropdown);
   box-sizing: border-box;
-  width: min(590px, calc(100vw - var(--k-size-lg)));
+  width: min(var(--k-daterange-panel-width), calc(100vw - var(--k-size-lg)));
   max-height: 76vh;
   padding: var(--k-popup-padding);
   overflow: auto;
@@ -1026,7 +1014,9 @@ defineExpose({
   font-size: var(--k-font-size);
   color: var(--k-color-text);
 }
-.k-daterange__popup.has-presets { width: min(700px, calc(100vw - var(--k-size-lg))); }
+.k-daterange__popup.has-presets { --k-daterange-panel-width: 700px; }
+.k-daterange__popup.has-time { --k-daterange-panel-width: 806px; }
+.k-daterange__popup.has-presets.has-time { --k-daterange-panel-width: 916px; }
 .k-daterange__popup[data-placement='top'] { transform-origin: bottom; }
 .k-daterange-drop-enter-active { animation: k-daterange-drop-in var(--k-motion-duration-fast) var(--k-motion-ease-out-cubic); }
 .k-daterange-drop-leave-active { animation: k-daterange-drop-out var(--k-motion-duration-fast) var(--k-motion-ease-in-cubic); }
@@ -1177,42 +1167,80 @@ defineExpose({
   box-shadow: inset 0 0 0 1px var(--k-color-primary-hover);
 }
 .k-daterange__time {
+  flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--k-size-xxs);
-  padding: var(--k-size-xs) var(--k-size-sm);
-  border-top: var(--k-line-width) solid var(--k-color-split);
+  gap: var(--k-size-xs);
+  width: 216px;
+  padding: var(--k-size-xs);
+  border-inline-start: var(--k-line-width) solid var(--k-color-split);
 }
-.k-daterange__time-row {
+.k-daterange__time-group {
+  /* 高度 0 + flex 伸展：高度跟随日期面板，而不是滚列内容反推 */
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
   display: flex;
-  align-items: center;
-  gap: var(--k-size-xxs);
-  padding: 2px 4px;
+  flex-direction: column;
+  padding: var(--k-size-xxs);
   border-radius: var(--k-border-radius-sm);
 }
-.k-daterange__time-row.is-active {
+.k-daterange__time-group.is-active {
   background-color: var(--k-color-fill-tertiary);
+}
+.k-daterange__time-group.is-active .k-daterange__time-label {
+  color: var(--k-color-primary);
 }
 .k-daterange__time-label {
   flex: none;
-  width: 32px;
+  display: block;
+  margin-bottom: var(--k-size-xxs);
   color: var(--k-color-text-tertiary);
   font-size: var(--k-font-size-sm);
 }
-.k-daterange__time-select {
+.k-daterange__time-columns {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+  display: flex;
+  gap: 2px;
+}
+.k-daterange__time-column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.k-daterange__time-cell {
+  display: block;
+  width: 100%;
   height: 28px;
-  padding: 0 var(--k-size-xxs);
-  border: var(--k-line-width) solid var(--k-color-border);
+  padding: 0;
+  border: 0;
   border-radius: var(--k-border-radius-sm);
-  background-color: var(--k-color-bg-container);
+  background: transparent;
   color: var(--k-color-text);
-  font-size: var(--k-font-size-sm);
   font-family: inherit;
+  font-size: var(--k-font-size-sm);
+  line-height: 28px;
+  text-align: center;
   cursor: pointer;
 }
-.k-daterange__time-select:disabled {
+.k-daterange__time-cell:hover:not(:disabled) {
+  background: var(--k-color-fill-secondary);
+}
+.k-daterange__time-cell.is-selected {
+  background: var(--k-color-primary);
+  color: var(--k-color-text-light-solid);
+}
+.k-daterange__time-cell:disabled {
   color: var(--k-color-text-quaternary);
   cursor: not-allowed;
+}
+.k-daterange__time-cell:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--k-control-outline-width) var(--k-control-outline);
 }
 .k-daterange__footer {
   display: flex;
@@ -1246,6 +1274,29 @@ defineExpose({
 }
 .k-daterange__clear-btn:hover:not(:disabled) { color: var(--k-color-text); }
 .k-daterange__clear-btn:disabled { color: var(--k-color-text-quaternary); cursor: not-allowed; }
+
+/* 窄屏：时间列从右侧改为内容下方（两组并排） */
+@media (max-width: 991px) {
+  .k-daterange__popup.has-time { --k-daterange-panel-width: 590px; }
+  .k-daterange__popup.has-presets.has-time { --k-daterange-panel-width: 700px; }
+  .k-daterange__content { flex-wrap: wrap; }
+  .k-daterange__time {
+    flex: 0 0 100%;
+    flex-direction: row;
+    width: auto;
+    border-inline-start: none;
+    border-top: var(--k-line-width) solid var(--k-color-split);
+  }
+  .k-daterange__time-group {
+    flex: 1;
+    height: auto;
+    min-width: 0;
+  }
+  .k-daterange__time-columns {
+    flex: none;
+    height: 132px;
+  }
+}
 
 @media (max-width: 767px) {
   .k-daterange__content { flex-direction: column; }

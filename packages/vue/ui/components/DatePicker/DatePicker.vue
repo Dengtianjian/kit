@@ -48,7 +48,7 @@
           ref="popupEl"
           v-bind="dropAttrs"
           class="k-datepicker__popup"
-          :class="[classNames?.panel, { 'k-datepicker__popup--inline': inline, 'has-presets': !!presets?.length }]"
+          :class="[classNames?.panel, { 'k-datepicker__popup--inline': inline, 'has-presets': !!presets?.length, 'has-time': showTimeUi }]"
           :style="styles?.panel"
         >
           <div
@@ -113,35 +113,31 @@
               </div>
             </div>
           </div>
-          <div v-if="showTimeUi" class="k-datepicker__time">
+          <div v-if="showTimeUi" ref="timeEl" class="k-datepicker__time">
             <span class="k-datepicker__time-label">时间</span>
-            <select
-              class="k-datepicker__time-select"
-              aria-label="小时"
-              :disabled="draftTs == null"
-              :value="timePart('hour')"
-              @change="onTimeSelect('hour', $event)"
-            >
-              <option v-for="h in HOURS" :key="h" :value="h" :disabled="disabledTimeCfg.disabledHours?.includes(h)">{{ String(h).padStart(2, '0') }}</option>
-            </select>
-            <select
-              class="k-datepicker__time-select"
-              aria-label="分钟"
-              :disabled="draftTs == null"
-              :value="timePart('minute')"
-              @change="onTimeSelect('minute', $event)"
-            >
-              <option v-for="m in minuteList" :key="m" :value="m" :disabled="disabledTimeCfg.disabledMinutes?.includes(m)">{{ String(m).padStart(2, '0') }}</option>
-            </select>
-            <select
-              class="k-datepicker__time-select"
-              aria-label="秒"
-              :disabled="draftTs == null"
-              :value="timePart('second')"
-              @change="onTimeSelect('second', $event)"
-            >
-              <option v-for="sec in SECONDS" :key="sec" :value="sec" :disabled="disabledTimeCfg.disabledSeconds?.includes(sec)">{{ String(sec).padStart(2, '0') }}</option>
-            </select>
+            <div class="k-datepicker__time-columns">
+              <div
+                v-for="column in timeColumns"
+                :key="column.unit"
+                class="k-datepicker__time-column"
+                role="listbox"
+                :aria-label="column.label"
+              >
+                <button
+                  v-for="n in column.values"
+                  :key="n"
+                  type="button"
+                  class="k-datepicker__time-cell"
+                  :class="{ 'is-selected': draftTs != null && timePart(column.unit) === n }"
+                  :data-selected="draftTs != null && timePart(column.unit) === n ? 'true' : undefined"
+                  role="option"
+                  :aria-selected="draftTs != null && timePart(column.unit) === n"
+                  :disabled="draftTs == null || column.disabled?.includes(n)"
+                  @mousedown.prevent
+                  @click.stop="updateTimePart(column.unit, n)"
+                >{{ formatTimeLabel(n) }}</button>
+              </div>
+            </div>
           </div>
             </div>
           </div>
@@ -192,6 +188,7 @@ import {
   WEEKDAYS,
 } from '../../utils/date';
 import type { KPickerMode, KDateViewLevel, KDateCell } from '../../utils/date';
+import { formatTimeLabel } from '../../utils/time';
 
 defineOptions({ name: 'KDatePicker' });
 
@@ -369,6 +366,7 @@ const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 const rootEl = ref<HTMLElement | null>(null);
 const triggerEl = ref<HTMLInputElement | null>(null);
 const popupEl = ref<HTMLElement | null>(null);
+const timeEl = ref<HTMLElement | null>(null);
 const open = ref(false);
 const viewTs = ref(Date.now());
 const viewLevel = ref<KDateViewLevel>(commitLevel(props.picker));
@@ -467,7 +465,25 @@ const disabledTimeCfg = computed<KDatePickerDisabledTime>(() => {
   if (!showTimeUi.value || !draftD.value) return {};
   return props.disabledTime?.(draftD.value.startOf('day')) ?? {};
 });
+type TimeUnit = 'hour' | 'minute' | 'second';
+const timeColumns = computed(() => [
+  { unit: 'hour' as TimeUnit, label: '小时', values: HOURS, disabled: disabledTimeCfg.value.disabledHours },
+  { unit: 'minute' as TimeUnit, label: '分钟', values: minuteList.value, disabled: disabledTimeCfg.value.disabledMinutes },
+  { unit: 'second' as TimeUnit, label: '秒', values: SECONDS, disabled: disabledTimeCfg.value.disabledSeconds },
+]);
 const canConfirmTime = computed(() => showTimeUi.value && draftTs.value != null);
+
+/** 滚列是自建列表（非原生 select）：打开/换日期后把选中项滚到列中部 */
+async function scrollTimeToSelected() {
+  await nextTick();
+  const root = timeEl.value;
+  if (!root) return;
+  root.querySelectorAll<HTMLElement>('.k-datepicker__time-column').forEach((column) => {
+    const cell = column.querySelector<HTMLElement>('[data-selected="true"]');
+    if (!cell) return;
+    column.scrollTop = cell.offsetTop - column.clientHeight / 2 + cell.offsetHeight / 2;
+  });
+}
 
 function alignMinute(ts: number): number {
   if (minuteStep.value <= 1) return ts;
@@ -485,10 +501,6 @@ function updateTimePart(unit: 'hour' | 'minute' | 'second', value: number) {
   if (draftTs.value == null || Number.isNaN(value)) return;
   const d = kDayjs(draftTs.value);
   draftTs.value = (unit === 'hour' ? d.hour(value) : unit === 'minute' ? d.minute(value) : d.second(value)).valueOf();
-}
-
-function onTimeSelect(unit: 'hour' | 'minute' | 'second', event: Event) {
-  updateTimePart(unit, Number((event.target as HTMLSelectElement).value));
 }
 
 function confirmTime() {
@@ -550,6 +562,7 @@ function setOpen(v: boolean) {
     viewLevel.value = commitLevel(props.picker);
     focusedTs.value = startOfPicker(kDayjs(modelTs.value ?? undefined), props.picker).valueOf();
     draftTs.value = showTimeUi.value && modelTs.value != null ? alignMinute(modelTs.value) : null;
+    if (showTimeUi.value) void scrollTimeToSelected();
   } else {
     draftTs.value = null;
     triggerEl.value?.blur();
@@ -628,6 +641,7 @@ function pick(cell: KDateCell) {
       .minute(time?.minute() ?? firstEnabled(minuteList.value, cfg.disabledMinutes))
       .second(time?.second() ?? firstEnabled(SECONDS, cfg.disabledSeconds))
       .valueOf();
+    void scrollTimeToSelected();
     return;
   }
   const ts = startOfPicker(cell.date, props.picker).valueOf();
@@ -663,6 +677,7 @@ function goToday() {
   if (showTimeUi.value) {
     draftTs.value = alignMinute(Date.now());
     viewTs.value = draftTs.value;
+    void scrollTimeToSelected();
     return;
   }
   const ts = startOfPicker(kDayjs(), props.picker).valueOf();
@@ -788,12 +803,14 @@ onMounted(() => {
   viewTs.value = modelTs.value ?? Date.now();
   viewLevel.value = commitLevel(props.picker);
   focusedTs.value = startOfPicker(kDayjs(modelTs.value ?? undefined), props.picker).valueOf();
+  if (showTimeUi.value) void scrollTimeToSelected();
 });
 // inline：外部改值时视图跟随
 watch(model, () => {
   if (!props.inline || modelTs.value == null) return;
   viewTs.value = modelTs.value;
   draftTs.value = showTimeUi.value ? modelTs.value : null;
+  if (showTimeUi.value) void scrollTimeToSelected();
 });
 
 /* ---------- headless 绑定包：事件/语义 attrs 收进 script，默认模板与自绘共用 ---------- */
@@ -1225,6 +1242,12 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
 .k-datepicker__popup.has-presets {
   --k-datepicker-panel-width: 388px;
 }
+.k-datepicker__popup.has-time {
+  --k-datepicker-panel-width: min(452px, calc(100vw - var(--k-size-lg)));
+}
+.k-datepicker__popup.has-presets.has-time {
+  --k-datepicker-panel-width: min(560px, calc(100vw - var(--k-size-lg)));
+}
 .k-datepicker__popup *,
 .k-datepicker__popup *::before,
 .k-datepicker__popup *::after {
@@ -1234,6 +1257,12 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   display: flex;
 }
 .k-datepicker__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+.k-datepicker__body {
   flex: 1;
   min-width: 0;
 }
@@ -1426,30 +1455,64 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
 }
 
 .k-datepicker__time {
+  flex: none;
   display: flex;
-  align-items: center;
-  gap: var(--k-size-xxs);
+  flex-direction: column;
+  width: 172px;
   padding: var(--k-size-xs) var(--k-size-sm);
-  border-top: var(--k-line-width) solid var(--k-color-split);
+  border-inline-start: var(--k-line-width) solid var(--k-color-split);
 }
 .k-datepicker__time-label {
+  flex: none;
+  display: block;
+  margin-bottom: var(--k-size-xxs);
   color: var(--k-color-text-tertiary);
   font-size: var(--k-font-size-sm);
 }
-.k-datepicker__time-select {
+.k-datepicker__time-columns {
+  /* 高度 0 + flex 伸展：让列高度跟随日历主体，而不是 60 项内容反推面板高度 */
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+  display: flex;
+  gap: 2px;
+}
+.k-datepicker__time-column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.k-datepicker__time-cell {
+  display: block;
+  width: 100%;
   height: 28px;
-  padding: 0 var(--k-size-xxs);
-  border: var(--k-line-width) solid var(--k-color-border);
+  padding: 0;
+  border: 0;
   border-radius: var(--k-border-radius-sm);
-  background-color: var(--k-color-bg-container);
+  background: transparent;
   color: var(--k-color-text);
-  font-size: var(--k-font-size-sm);
   font-family: inherit;
+  font-size: var(--k-font-size-sm);
+  line-height: 28px;
+  text-align: center;
   cursor: pointer;
 }
-.k-datepicker__time-select:disabled {
+.k-datepicker__time-cell:hover:not(:disabled) {
+  background: var(--k-color-fill-secondary);
+}
+.k-datepicker__time-cell.is-selected {
+  background: var(--k-color-primary);
+  color: var(--k-color-text-light-solid);
+}
+.k-datepicker__time-cell:disabled {
   color: var(--k-color-text-quaternary);
   cursor: not-allowed;
+}
+.k-datepicker__time-cell:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--k-control-outline-width) var(--k-control-outline);
 }
 .k-datepicker__footer {
   display: flex;
@@ -1533,6 +1596,26 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   .k-datepicker__grid--month .k-datepicker__cell,
   .k-datepicker__grid--year .k-datepicker__cell {
     height: max(var(--k-datepicker-cell-h), 40px);
+  }
+}
+
+/* 窄屏：时间列从右侧改为面板下方（宽度回到面板基准） */
+@media (max-width: 767px) {
+  .k-datepicker__popup.has-time,
+  .k-datepicker__popup.has-presets.has-time {
+    --k-datepicker-panel-width: min(336px, calc(100vw - var(--k-size-lg)));
+  }
+  .k-datepicker__main {
+    flex-direction: column;
+  }
+  .k-datepicker__time {
+    width: auto;
+    border-inline-start: none;
+    border-top: var(--k-line-width) solid var(--k-color-split);
+  }
+  .k-datepicker__time-columns {
+    flex: none;
+    height: 140px;
   }
 }
 </style>
