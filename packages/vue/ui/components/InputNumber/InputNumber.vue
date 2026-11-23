@@ -5,8 +5,9 @@
   </template>
   <span
     v-else
+    ref="rootRef"
     class="k-input-number"
-    :class="[{ 'k-input-number--controls': showStep }, classNames?.root]"
+    :class="[{ 'k-input-number--controls': showStep, 'is-rolling': rolling }, classNames?.root]"
     :style="styles?.root"
     v-bind="rootAttrs"
   >
@@ -58,13 +59,23 @@
         <svg viewBox="0 0 10 6" width="1em" height="0.6em" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
       </button>
     </span>
+    <span
+      v-if="animated"
+      class="k-input-number__roll"
+      :class="{ 'is-visible': rolling }"
+      :style="rollStyle"
+      aria-hidden="true"
+    >
+      <KRollingText class="k-input-number__roll-text" :value="text" speed="fast" />
+    </span>
   </span>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useSlots, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
 import KInput from '../Input/Input.vue';
+import KRollingText from '../RollingText/RollingText.vue';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn } from '../../composables/useCustomRender';
 
@@ -88,6 +99,8 @@ export interface KInputNumberRenderScope {
   readonly: boolean | undefined;
   controls: boolean;
   id: string | undefined;
+  /** 步进滚动动画开关 */
+  animated: boolean;
   /** 前置组合标签文本原值（插槽内容不进 scope） */
   before: string | number | undefined;
   /** 后置组合标签文本原值（插槽内容不进 scope） */
@@ -129,6 +142,8 @@ interface KInputNumberProps {
   readonly?: boolean;
   /** 右侧步进列开关（antd controls 语义） */
   controls?: boolean;
+  /** 步进滚动动画：开启后数字滚动到新值（仅步进触发，打字/外部赋值不播） */
+  animated?: boolean;
   id?: string;
   /** 前置组合标签（纯文本；#before 插槽优先），透传内层 KInput */
   before?: string | number;
@@ -146,6 +161,7 @@ const props = withDefaults(defineProps<KInputNumberProps>(), {
   variant: 'outlined',
   step: 1,
   controls: true,
+  animated: false,
 });
 
 const emit = defineEmits<{
@@ -225,8 +241,11 @@ function stepBy(dir: 1 | -1) {
   const raw = dir > 0 ? base + props.step : base - props.step;
   // 浮点残差（0.1+0.2）先按宽精度归位，再限幅
   const next = clamp(Number(raw.toFixed(Math.max(resolvedPrecision.value, 10))));
+  const nextText = format(next);
+  const changed = nextText !== text.value;
   model.value = next;
-  text.value = format(next);
+  text.value = nextText;
+  if (changed) startRoll();
   emit('change', next);
   inputRef.value?.focus();
 }
@@ -251,6 +270,59 @@ function focus() {
 
 const showStep = computed(() => props.controls && !props.disabled && !props.readonly);
 
+/* 步进滚动动画：动画层与 KRollingText 常驻（隐藏），步进时显形，数字轨道的 transition 自然滚动 */
+const ROLL_DURATION = 350;
+const rootRef = ref<HTMLElement | null>(null);
+const rolling = ref(false);
+const rollStyle = ref<CSSProperties>({});
+let rollTimer: ReturnType<typeof setTimeout> | null = null;
+
+function shouldReduceMotion() {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function nativeInput(): HTMLInputElement | null {
+  const exposed = inputRef.value as unknown as { inputEl?: HTMLInputElement } | null;
+  return exposed?.inputEl ?? rootRef.value?.querySelector('input') ?? null;
+}
+
+function startRoll() {
+  if (!props.animated || shouldReduceMotion()) return;
+  const root = rootRef.value;
+  const input = nativeInput();
+  if (!root || !input) return;
+  const rootRect = root.getBoundingClientRect();
+  const inputRect = input.getBoundingClientRect();
+  rollStyle.value = {
+    left: `${inputRect.left - rootRect.left}px`,
+    top: `${inputRect.top - rootRect.top}px`,
+    width: `${inputRect.width}px`,
+    height: `${inputRect.height}px`,
+  };
+  rolling.value = true;
+  if (rollTimer) clearTimeout(rollTimer);
+  rollTimer = setTimeout(() => {
+    rolling.value = false;
+    rollTimer = null;
+  }, ROLL_DURATION + 80);
+}
+
+watch(
+  () => props.animated,
+  (value) => {
+    if (value) return;
+    if (rollTimer) clearTimeout(rollTimer);
+    rollTimer = null;
+    rolling.value = false;
+  },
+);
+
+onBeforeUnmount(() => {
+  if (rollTimer) clearTimeout(rollTimer);
+});
+
 const rootAttrs = { 'data-part': 'root' };
 const slots = useSlots();
 
@@ -274,6 +346,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
     readonly: props.readonly,
     controls: props.controls,
     id: props.id,
+    animated: props.animated,
     before: props.before,
     after: props.after,
     value: model.value,
@@ -371,6 +444,39 @@ defineExpose({
 .k-input-number--controls .k-input__addon--after {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
+}
+
+/* 步进滚动层：覆盖在输入文字之上，位置/尺寸在动画开始时按内层 input 实测 */
+.k-input-number__roll {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  color: var(--k-color-text);
+  font-size: var(--k-input-font-size);
+  line-height: var(--k-line-height);
+  font-variant-numeric: tabular-nums;
+}
+.k-input-number__roll.is-visible {
+  visibility: visible;
+}
+.k-input-number__roll-text {
+  --k-rolling-height: 1.2em;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+}
+.is-rolling .k-input__input {
+  color: transparent;
+  caret-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-input-number__roll {
+    display: none;
+  }
 }
 
 @media (hover: none) {

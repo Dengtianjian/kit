@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import KInputNumber from '../../components/InputNumber/InputNumber.vue';
 
@@ -44,5 +45,44 @@ describe('KInputNumber affix passthrough', () => {
     const wrapper = mountIn(KInputNumber, { props: { modelValue: 1 } });
     expect(wrapper.find('.k-input__addon').exists()).toBe(false);
     expect(wrapper.find('input').element.value).toBe('1');
+  });
+
+  test('rolling animation is off by default', () => {
+    const wrapper = mountIn(KInputNumber, { props: { modelValue: 1 } });
+    expect(wrapper.find('.k-input-number__roll').exists()).toBe(false);
+  });
+
+  test('rolling animation shows on step and hides after the duration', async () => {
+    vi.useFakeTimers();
+    try {
+      const wrapper = mountIn(KInputNumber, {
+        props: { modelValue: 1, animated: true },
+      });
+      const overlay = () => wrapper.find('.k-input-number__roll');
+      expect(overlay().exists()).toBe(true);
+      expect(overlay().classes()).not.toContain('is-visible');
+
+      await wrapper.find('.k-input-number__step button').trigger('mousedown');
+      await nextTick();
+      expect(overlay().classes()).toContain('is-visible');
+      expect(wrapper.classes()).toContain('is-rolling');
+      expect(wrapper.find('input').element.value).toBe('2');
+
+      vi.advanceTimersByTime(500);
+      await nextTick();
+      expect(overlay().classes()).not.toContain('is-visible');
+      expect(wrapper.classes()).not.toContain('is-rolling');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('rolling animation ignores external model updates', async () => {
+    const wrapper = mountIn(KInputNumber, {
+      props: { modelValue: 1, animated: true },
+    });
+    await wrapper.setProps({ modelValue: 9 });
+    await nextTick();
+    expect(wrapper.find('.k-input-number__roll').classes()).not.toContain('is-visible');
   });
 });
