@@ -163,7 +163,7 @@
                 <div
                   v-for="column in TIME_COLUMNS"
                   :key="column.unit"
-                  class="k-daterange__time-column"
+                  class="k-daterange__time-column k-scrollbar"
                   role="listbox"
                   :aria-label="`${group.label}${column.label}`"
                 >
@@ -1210,7 +1210,6 @@ defineExpose({
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .k-daterange__time-cell {
   display: block;

@@ -119,7 +119,7 @@
               <div
                 v-for="column in timeColumns"
                 :key="column.unit"
-                class="k-datepicker__time-column"
+                class="k-datepicker__time-column k-scrollbar"
                 role="listbox"
                 :aria-label="column.label"
               >
@@ -1482,7 +1482,6 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .k-datepicker__time-cell {
   display: block;

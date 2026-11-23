@@ -122,7 +122,7 @@
         <span
           ref="listEl"
           v-bind="listAttrs"
-          class="k-select__list-inner"
+          class="k-select__list-inner k-scrollbar"
           v-on="listOn"
         >
           <span
@@ -1346,18 +1346,6 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   max-height: calc(var(--k-select-height, var(--k-control-height)) * 8);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--k-color-fill-secondary) transparent;
-}
-.k-select__list-inner::-webkit-scrollbar {
-  width: 6px;
-}
-.k-select__list-inner::-webkit-scrollbar-thumb {
-  border-radius: 3px;
-  background-color: var(--k-color-fill-secondary);
-}
-.k-select__list-inner::-webkit-scrollbar-thumb:hover {
-  background-color: var(--k-color-fill);
 }
 .k-select__group {
   display: block;

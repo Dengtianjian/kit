@@ -1,0 +1,414 @@
+/**
+ * K UI 原子工具：按容器选择使用的可选类，业务项目可直接引入。
+ *  - 未分层，与组件同层；靠引入顺序竞争，业务样式可覆盖（结构类除外）。
+ *  - 只用于业务/自绘节点，不用于覆盖 kit 组件内部；改组件走 classNames/styles。
+ *  - 冲突优先级：整体 < 单轴（x/y）< 单边（t/r/b/l）< 自动外边距。
+ *  - 尺寸档位与 token 一致：0 / xxs / xs / sm / md / lg / xl / xxl。
+ */
+
+/* ---------- 滚动条：按容器加类；变量可在容器或 :root 覆写 ---------- */
+.k-scrollbar {
+  --k-scrollbar-size: 6px;
+  --k-scrollbar-thumb: var(--k-color-fill-secondary);
+  --k-scrollbar-thumb-hover: var(--k-color-fill);
+  --k-scrollbar-track: transparent;
+
+  scrollbar-width: thin;
+  scrollbar-color: var(--k-scrollbar-thumb) var(--k-scrollbar-track);
+}
+.k-scrollbar::-webkit-scrollbar {
+  width: var(--k-scrollbar-size);
+  height: var(--k-scrollbar-size);
+}
+.k-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: var(--k-border-radius-full);
+  background-color: var(--k-scrollbar-thumb);
+}
+.k-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--k-scrollbar-thumb-hover);
+}
+.k-scrollbar::-webkit-scrollbar-track {
+  background-color: var(--k-scrollbar-track);
+}
+
+.k-scrollbar-none {
+  scrollbar-width: none !important;
+}
+.k-scrollbar-none::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* ---------- 文本 ---------- */
+.k-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-ellipsis-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.k-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.k-text-sm {
+  font-size: var(--k-font-size-sm);
+}
+.k-text-base {
+  font-size: var(--k-font-size);
+}
+.k-text-lg {
+  font-size: var(--k-font-size-lg);
+}
+.k-text-xl {
+  font-size: var(--k-font-size-xl);
+}
+
+.k-text-primary {
+  color: var(--k-color-text);
+}
+.k-text-secondary {
+  color: var(--k-color-text-secondary);
+}
+.k-text-tertiary {
+  color: var(--k-color-text-tertiary);
+}
+.k-text-quaternary {
+  color: var(--k-color-text-quaternary);
+}
+.k-text-success {
+  color: var(--k-color-success-text);
+}
+.k-text-warning {
+  color: var(--k-color-warning-text);
+}
+.k-text-error {
+  color: var(--k-color-error-text);
+}
+.k-text-info {
+  color: var(--k-color-info-text);
+}
+.k-text-link {
+  color: var(--k-color-link-text);
+}
+.k-text-light {
+  color: var(--k-color-text-light-solid);
+}
+
+.k-font-strong {
+  font-weight: var(--k-font-weight-strong);
+}
+
+/* ---------- 背景 / 边框 / 圆角 ---------- */
+.k-bg-container {
+  background-color: var(--k-color-bg-container);
+}
+.k-bg-elevated {
+  background-color: var(--k-color-bg-elevated);
+}
+.k-bg-layout {
+  background-color: var(--k-color-bg-layout);
+}
+.k-bg-fill {
+  background-color: var(--k-color-fill);
+}
+.k-bg-fill-secondary {
+  background-color: var(--k-color-fill-secondary);
+}
+.k-bg-fill-tertiary {
+  background-color: var(--k-color-fill-tertiary);
+}
+
+.k-border {
+  border: var(--k-line-width) solid var(--k-color-border);
+}
+
+.k-rounded-none {
+  border-radius: var(--k-border-radius-none);
+}
+.k-rounded-xs {
+  border-radius: var(--k-border-radius-xs);
+}
+.k-rounded-sm {
+  border-radius: var(--k-border-radius-sm);
+}
+.k-rounded {
+  border-radius: var(--k-border-radius);
+}
+.k-rounded-lg {
+  border-radius: var(--k-border-radius-lg);
+}
+.k-rounded-xl {
+  border-radius: var(--k-border-radius-xl);
+}
+.k-rounded-full {
+  border-radius: var(--k-border-radius-full);
+}
+
+/* ---------- 布局 ---------- */
+.k-block {
+  display: block;
+}
+.k-inline-block {
+  display: inline-block;
+}
+.k-inline {
+  display: inline;
+}
+.k-flex {
+  display: flex;
+}
+.k-inline-flex {
+  display: inline-flex;
+}
+.k-grid {
+  display: grid;
+}
+.k-hidden {
+  display: none !important;
+}
+
+.k-flex-row {
+  flex-direction: row;
+}
+.k-flex-col {
+  flex-direction: column;
+}
+.k-flex-row-reverse {
+  flex-direction: row-reverse;
+}
+.k-flex-col-reverse {
+  flex-direction: column-reverse;
+}
+.k-flex-wrap {
+  flex-wrap: wrap;
+}
+.k-flex-nowrap {
+  flex-wrap: nowrap;
+}
+.k-flex-1 {
+  flex: 1 1 0%;
+}
+.k-flex-auto {
+  flex: 1 1 auto;
+}
+.k-flex-none {
+  flex: none;
+}
+
+.k-items-start {
+  align-items: flex-start;
+}
+.k-items-center {
+  align-items: center;
+}
+.k-items-end {
+  align-items: flex-end;
+}
+.k-items-baseline {
+  align-items: baseline;
+}
+.k-items-stretch {
+  align-items: stretch;
+}
+
+.k-justify-start {
+  justify-content: flex-start;
+}
+.k-justify-center {
+  justify-content: center;
+}
+.k-justify-end {
+  justify-content: flex-end;
+}
+.k-justify-between {
+  justify-content: space-between;
+}
+
+.k-self-start {
+  align-self: flex-start;
+}
+.k-self-center {
+  align-self: center;
+}
+.k-self-end {
+  align-self: flex-end;
+}
+.k-self-stretch {
+  align-self: stretch;
+}
+
+.k-min-w-0 {
+  min-width: 0;
+}
+.k-w-full {
+  width: 100%;
+}
+
+/* ---------- 间距：整体 ---------- */
+.k-p-0 { padding: 0; }
+.k-p-xxs { padding: var(--k-size-xxs); }
+.k-p-xs { padding: var(--k-size-xs); }
+.k-p-sm { padding: var(--k-size-sm); }
+.k-p-md { padding: var(--k-size-md); }
+.k-p-lg { padding: var(--k-size-lg); }
+.k-p-xl { padding: var(--k-size-xl); }
+.k-p-xxl { padding: var(--k-size-xxl); }
+
+.k-m-0 { margin: 0; }
+.k-m-xxs { margin: var(--k-size-xxs); }
+.k-m-xs { margin: var(--k-size-xs); }
+.k-m-sm { margin: var(--k-size-sm); }
+.k-m-md { margin: var(--k-size-md); }
+.k-m-lg { margin: var(--k-size-lg); }
+.k-m-xl { margin: var(--k-size-xl); }
+.k-m-xxl { margin: var(--k-size-xxl); }
+
+/* ---------- 间距：单轴 ---------- */
+.k-px-0 { padding-inline: 0; }
+.k-px-xxs { padding-inline: var(--k-size-xxs); }
+.k-px-xs { padding-inline: var(--k-size-xs); }
+.k-px-sm { padding-inline: var(--k-size-sm); }
+.k-px-md { padding-inline: var(--k-size-md); }
+.k-px-lg { padding-inline: var(--k-size-lg); }
+.k-px-xl { padding-inline: var(--k-size-xl); }
+.k-px-xxl { padding-inline: var(--k-size-xxl); }
+
+.k-py-0 { padding-block: 0; }
+.k-py-xxs { padding-block: var(--k-size-xxs); }
+.k-py-xs { padding-block: var(--k-size-xs); }
+.k-py-sm { padding-block: var(--k-size-sm); }
+.k-py-md { padding-block: var(--k-size-md); }
+.k-py-lg { padding-block: var(--k-size-lg); }
+.k-py-xl { padding-block: var(--k-size-xl); }
+.k-py-xxl { padding-block: var(--k-size-xxl); }
+
+.k-mx-0 { margin-inline: 0; }
+.k-mx-xxs { margin-inline: var(--k-size-xxs); }
+.k-mx-xs { margin-inline: var(--k-size-xs); }
+.k-mx-sm { margin-inline: var(--k-size-sm); }
+.k-mx-md { margin-inline: var(--k-size-md); }
+.k-mx-lg { margin-inline: var(--k-size-lg); }
+.k-mx-xl { margin-inline: var(--k-size-xl); }
+.k-mx-xxl { margin-inline: var(--k-size-xxl); }
+
+.k-my-0 { margin-block: 0; }
+.k-my-xxs { margin-block: var(--k-size-xxs); }
+.k-my-xs { margin-block: var(--k-size-xs); }
+.k-my-sm { margin-block: var(--k-size-sm); }
+.k-my-md { margin-block: var(--k-size-md); }
+.k-my-lg { margin-block: var(--k-size-lg); }
+.k-my-xl { margin-block: var(--k-size-xl); }
+.k-my-xxl { margin-block: var(--k-size-xxl); }
+
+/* ---------- 间距：单边 ---------- */
+.k-pt-0 { padding-top: 0; }
+.k-pt-xxs { padding-top: var(--k-size-xxs); }
+.k-pt-xs { padding-top: var(--k-size-xs); }
+.k-pt-sm { padding-top: var(--k-size-sm); }
+.k-pt-md { padding-top: var(--k-size-md); }
+.k-pt-lg { padding-top: var(--k-size-lg); }
+.k-pt-xl { padding-top: var(--k-size-xl); }
+.k-pt-xxl { padding-top: var(--k-size-xxl); }
+
+.k-pr-0 { padding-right: 0; }
+.k-pr-xxs { padding-right: var(--k-size-xxs); }
+.k-pr-xs { padding-right: var(--k-size-xs); }
+.k-pr-sm { padding-right: var(--k-size-sm); }
+.k-pr-md { padding-right: var(--k-size-md); }
+.k-pr-lg { padding-right: var(--k-size-lg); }
+.k-pr-xl { padding-right: var(--k-size-xl); }
+.k-pr-xxl { padding-right: var(--k-size-xxl); }
+
+.k-pb-0 { padding-bottom: 0; }
+.k-pb-xxs { padding-bottom: var(--k-size-xxs); }
+.k-pb-xs { padding-bottom: var(--k-size-xs); }
+.k-pb-sm { padding-bottom: var(--k-size-sm); }
+.k-pb-md { padding-bottom: var(--k-size-md); }
+.k-pb-lg { padding-bottom: var(--k-size-lg); }
+.k-pb-xl { padding-bottom: var(--k-size-xl); }
+.k-pb-xxl { padding-bottom: var(--k-size-xxl); }
+
+.k-pl-0 { padding-left: 0; }
+.k-pl-xxs { padding-left: var(--k-size-xxs); }
+.k-pl-xs { padding-left: var(--k-size-xs); }
+.k-pl-sm { padding-left: var(--k-size-sm); }
+.k-pl-md { padding-left: var(--k-size-md); }
+.k-pl-lg { padding-left: var(--k-size-lg); }
+.k-pl-xl { padding-left: var(--k-size-xl); }
+.k-pl-xxl { padding-left: var(--k-size-xxl); }
+
+.k-mt-0 { margin-top: 0; }
+.k-mt-xxs { margin-top: var(--k-size-xxs); }
+.k-mt-xs { margin-top: var(--k-size-xs); }
+.k-mt-sm { margin-top: var(--k-size-sm); }
+.k-mt-md { margin-top: var(--k-size-md); }
+.k-mt-lg { margin-top: var(--k-size-lg); }
+.k-mt-xl { margin-top: var(--k-size-xl); }
+.k-mt-xxl { margin-top: var(--k-size-xxl); }
+
+.k-mr-0 { margin-right: 0; }
+.k-mr-xxs { margin-right: var(--k-size-xxs); }
+.k-mr-xs { margin-right: var(--k-size-xs); }
+.k-mr-sm { margin-right: var(--k-size-sm); }
+.k-mr-md { margin-right: var(--k-size-md); }
+.k-mr-lg { margin-right: var(--k-size-lg); }
+.k-mr-xl { margin-right: var(--k-size-xl); }
+.k-mr-xxl { margin-right: var(--k-size-xxl); }
+
+.k-mb-0 { margin-bottom: 0; }
+.k-mb-xxs { margin-bottom: var(--k-size-xxs); }
+.k-mb-xs { margin-bottom: var(--k-size-xs); }
+.k-mb-sm { margin-bottom: var(--k-size-sm); }
+.k-mb-md { margin-bottom: var(--k-size-md); }
+.k-mb-lg { margin-bottom: var(--k-size-lg); }
+.k-mb-xl { margin-bottom: var(--k-size-xl); }
+.k-mb-xxl { margin-bottom: var(--k-size-xxl); }
+
+.k-ml-0 { margin-left: 0; }
+.k-ml-xxs { margin-left: var(--k-size-xxs); }
+.k-ml-xs { margin-left: var(--k-size-xs); }
+.k-ml-sm { margin-left: var(--k-size-sm); }
+.k-ml-md { margin-left: var(--k-size-md); }
+.k-ml-lg { margin-left: var(--k-size-lg); }
+.k-ml-xl { margin-left: var(--k-size-xl); }
+.k-ml-xxl { margin-left: var(--k-size-xxl); }
+
+/* 自动外边距放在最后，便于单独居中/靠边 */
+.k-m-auto { margin: auto; }
+.k-mx-auto { margin-inline: auto; }
+.k-ml-auto { margin-left: auto; }
+.k-mr-auto { margin-right: auto; }
+
+/* ---------- 间距：gap ---------- */
+.k-gap-0 { gap: 0; }
+.k-gap-xxs { gap: var(--k-size-xxs); }
+.k-gap-xs { gap: var(--k-size-xs); }
+.k-gap-sm { gap: var(--k-size-sm); }
+.k-gap-md { gap: var(--k-size-md); }
+.k-gap-lg { gap: var(--k-size-lg); }
+.k-gap-xl { gap: var(--k-size-xl); }
+.k-gap-xxl { gap: var(--k-size-xxl); }
+
+.k-gap-x-0 { column-gap: 0; }
+.k-gap-x-xxs { column-gap: var(--k-size-xxs); }
+.k-gap-x-xs { column-gap: var(--k-size-xs); }
+.k-gap-x-sm { column-gap: var(--k-size-sm); }
+.k-gap-x-md { column-gap: var(--k-size-md); }
+.k-gap-x-lg { column-gap: var(--k-size-lg); }
+.k-gap-x-xl { column-gap: var(--k-size-xl); }
+.k-gap-x-xxl { column-gap: var(--k-size-xxl); }
+
+.k-gap-y-0 { row-gap: 0; }
+.k-gap-y-xxs { row-gap: var(--k-size-xxs); }
+.k-gap-y-xs { row-gap: var(--k-size-xs); }
+.k-gap-y-sm { row-gap: var(--k-size-sm); }
+.k-gap-y-md { row-gap: var(--k-size-md); }
+.k-gap-y-lg { row-gap: var(--k-size-lg); }
+.k-gap-y-xl { row-gap: var(--k-size-xl); }
+.k-gap-y-xxl { row-gap: var(--k-size-xxl); }

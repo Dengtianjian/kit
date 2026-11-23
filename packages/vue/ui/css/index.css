@@ -11,4 +11,4 @@
 
 @import './theme.css' layer(kui-theme);
 @import './reset.css' layer(kui-base);
-@import './utilities.css';
+@import './atoms.css';

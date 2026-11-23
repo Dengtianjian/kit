@@ -64,7 +64,7 @@
                 {{ panel === 0 ? '开始时间' : '结束时间' }}
               </div>
               <div class="k-timepicker__columns">
-                <div class="k-timepicker__column" role="listbox" aria-label="小时">
+                <div class="k-timepicker__column k-scrollbar" role="listbox" aria-label="小时">
                   <button
                     v-for="h in hours"
                     :key="h"
@@ -78,7 +78,7 @@
                     @click.stop="setPart(panel, 'hour', h)"
                   >{{ formatTimeLabel(h) }}</button>
                 </div>
-                <div class="k-timepicker__column" role="listbox" aria-label="分钟">
+                <div class="k-timepicker__column k-scrollbar" role="listbox" aria-label="分钟">
                   <button
                     v-for="m in minutes"
                     :key="m"
@@ -92,7 +92,7 @@
                     @click.stop="setPart(panel, 'minute', m)"
                   >{{ formatTimeLabel(m) }}</button>
                 </div>
-                <div v-if="showSeconds" class="k-timepicker__column" role="listbox" aria-label="秒">
+                <div v-if="showSeconds" class="k-timepicker__column k-scrollbar" role="listbox" aria-label="秒">
                   <button
                     v-for="s in seconds"
                     :key="s"
@@ -547,7 +547,6 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
   flex: 1;
   min-width: 52px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .k-timepicker__cell {
   display: block;
