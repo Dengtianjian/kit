@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import Kbd from '../../components/Kbd/Kbd.vue';
 import User from '../../components/User/User.vue';
-import Banner from '../../components/Banner/Banner.vue';
 import Marquee from '../../components/Marquee/Marquee.vue';
 import ScrollArea from '../../components/ScrollArea/ScrollArea.vue';
 import Masonry from '../../components/Masonry/Masonry.vue';
@@ -60,19 +59,6 @@ describe('P8 batch 1 static enhancements', () => {
     expect(wrapper.emitted('click')).toHaveLength(1);
     await wrapper.trigger('keydown', { key: 'Enter' });
     expect(wrapper.emitted('click')).toHaveLength(2);
-  });
-
-  test('Banner renders variant semantics and closes through model', async () => {
-    const wrapper = mountIn(Banner, {
-      props: { type: 'warning', title: '维护通知', description: '今晚 22:00 停机', closable: true, open: true },
-    });
-    expect(wrapper.attributes('role')).toBe('status');
-    expect(wrapper.find('.k-banner__title').text()).toBe('维护通知');
-    await wrapper.find('.k-banner__close').trigger('click');
-    expect(wrapper.emitted('update:open')?.[0]).toEqual([false]);
-    expect(wrapper.emitted('close')).toHaveLength(1);
-    await nextTick();
-    expect(wrapper.find('.k-banner').exists()).toBe(false);
   });
 
   test('Marquee duplicates content and maps duration', () => {

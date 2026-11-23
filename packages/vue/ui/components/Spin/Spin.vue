@@ -9,7 +9,8 @@
     class="k-spin"
     :class="[
       `k-spin--${size}`,
-      { 'k-spin--nested': nested, 'is-spinning': visible },
+      `k-spin--indicator-${indicatorPlacement}`,
+      { 'k-spin--nested': nested, 'k-spin--progress': percentValue !== null, 'is-spinning': visible },
       classNames?.root,
     ]"
     :style="styles?.root"
@@ -31,7 +32,22 @@
       :style="styles?.indicator"
     >
       <slot name="indicator">
-        <span class="k-spin__dot" aria-hidden="true">
+        <span v-if="percentValue !== null" class="k-spin__progress" :class="{ 'is-complete': percentValue === 100, 'is-empty': percentValue === 0 }">
+          <svg viewBox="0 0 16 16">
+            <circle class="k-spin__progress-track" cx="8" cy="8" r="6.4" pathLength="100" />
+            <circle
+              class="k-spin__progress-bar"
+              cx="8"
+              cy="8"
+              r="6.4"
+              pathLength="100"
+              :stroke-dasharray="100"
+              :stroke-dashoffset="100 - percentValue"
+            />
+          </svg>
+          <span class="k-spin__percent">{{ percentValue }}%</span>
+        </span>
+        <span v-else class="k-spin__dot" aria-hidden="true">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <circle cx="8" cy="8" r="6.2" stroke-dasharray="26 13" />
           </svg>
@@ -61,6 +77,10 @@ export interface KSpinRenderScope {
   spinning: boolean;
   size: 'sm' | 'md' | 'lg';
   tip: string | VNode | undefined;
+  /** 归一化后的进度（0-100 取整）；未传 percent 为 null */
+  percent: number | null;
+  /** 指示器相对文案的方位 */
+  indicatorPlacement: 'top' | 'bottom' | 'left' | 'right';
   nested: boolean;
   rootAttrs: Record<string, unknown>;
   nestedAttrs: Record<string, unknown>;
@@ -72,6 +92,10 @@ interface KSpinProps {
   spinning?: boolean;
   size?: 'sm' | 'md' | 'lg';
   tip?: string | VNode;
+  /** 进度百分比（0-100）；提供时指示器切换为环形进度 + 百分比文本 */
+  percent?: number;
+  /** 指示器相对文案的方位（默认 top） */
+  indicatorPlacement?: 'top' | 'bottom' | 'left' | 'right';
   /** 延迟展示毫秒（antd delay 同款，防瞬时请求闪烁） */
   delay?: number;
   /** 自定义渲染闭包（#render 插槽优先）；提供时整件视觉输出被替换 */
@@ -83,10 +107,17 @@ interface KSpinProps {
 const props = withDefaults(defineProps<KSpinProps>(), {
   spinning: true,
   size: 'md',
+  indicatorPlacement: 'top',
 });
 
 const slots = useSlots();
 const nested = computed(() => Boolean(slots.default));
+const indicatorPlacement = computed(() => props.indicatorPlacement ?? 'top');
+const percentValue = computed<number | null>(() => {
+  const raw = props.percent;
+  if (raw == null || !Number.isFinite(raw)) return null;
+  return Math.min(100, Math.max(0, Math.round(raw)));
+});
 
 const visible = ref(props.spinning);
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -132,6 +163,8 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KSpin
     spinning: visible.value,
     size: props.size,
     tip: props.tip,
+    percent: percentValue.value,
+    indicatorPlacement: indicatorPlacement.value,
     nested: nested.value,
     rootAttrs,
     nestedAttrs: nestedAttrs.value,
@@ -152,6 +185,7 @@ defineSlots<{
   --k-spin-dot-size: calc(var(--k-size-step) * 6); /* 24px 基准，尺寸档按阶梯缩放 */
   --k-spin-color: var(--k-color-primary);
   --k-spin-tip-color: var(--k-color-primary);
+  --k-spin-indicator-gap: var(--k-size-xs);
 
   position: relative;
   display: inline-flex;
@@ -164,9 +198,12 @@ defineSlots<{
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--k-size-xxs);
+  gap: var(--k-spin-indicator-gap);
   color: var(--k-spin-color);
 }
+.k-spin--indicator-bottom .k-spin__indicator { flex-direction: column-reverse; }
+.k-spin--indicator-left .k-spin__indicator { flex-direction: row; }
+.k-spin--indicator-right .k-spin__indicator { flex-direction: row-reverse; }
 .k-spin__dot {
   display: inline-flex;
   width: var(--k-spin-dot-size);
@@ -176,6 +213,51 @@ defineSlots<{
   width: 100%;
   height: 100%;
   animation: k-spin-rotate var(--k-motion-duration-spin) linear infinite;
+}
+/* 环形进度：尺寸比 spinner 大一档，中心放百分比（path-length=100 便于直接映射 0-100） */
+.k-spin__progress {
+  position: relative;
+  display: inline-flex;
+  width: calc(var(--k-spin-dot-size) * 1.75);
+  height: calc(var(--k-spin-dot-size) * 1.75);
+  color: var(--k-spin-color);
+}
+.k-spin__progress svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.k-spin__progress-track,
+.k-spin__progress-bar {
+  fill: none;
+  stroke-width: 1.6;
+}
+.k-spin__progress-track {
+  stroke: var(--k-color-fill-secondary);
+}
+.k-spin__progress-bar {
+  stroke: currentcolor;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic);
+}
+/* 0% 用平头，避免零长度圆头在起点留下圆点 */
+.k-spin__progress.is-empty .k-spin__progress-bar {
+  stroke-linecap: butt;
+}
+/* 100% 时去掉虚线，避免起止点接缝 */
+.k-spin__progress.is-complete .k-spin__progress-bar {
+  stroke-dasharray: none;
+}
+.k-spin__percent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--k-spin-dot-size) * 0.3);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--k-spin-color);
 }
 .k-spin__tip {
   color: var(--k-spin-tip-color);

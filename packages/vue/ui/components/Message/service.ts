@@ -43,6 +43,21 @@ export interface KMessageHandle {
   destroy: () => void;
 }
 
+export type KMessagePromiseContent = string | VNode | Omit<KMessageConfig, 'type'>;
+
+export interface KMessagePromiseConfig {
+  /** loading 文案/配置；缺省「加载中…」（loading 恒为常驻，结果落定时原地更新） */
+  loading?: KMessagePromiseContent;
+  /** 成功文案/配置；缺省「操作成功」 */
+  success?: KMessagePromiseContent;
+  /** 失败文案/配置；函数形态接收原始异常 */
+  error?: KMessagePromiseContent | ((error: unknown) => KMessagePromiseContent);
+  /** 结果提示停留秒数（0 = 常驻）；缺省 3 */
+  duration?: number;
+  /** 复用 key：loading → 结果同一条；缺省内部生成 */
+  key?: string;
+}
+
 export interface KMessageApi {
   open: (config: KMessageConfig | string) => KMessageHandle;
   info: (content: string | VNode | Omit<KMessageConfig, 'type'>, duration?: number, onClose?: () => void) => KMessageHandle;
@@ -50,6 +65,8 @@ export interface KMessageApi {
   error: (content: string | VNode | Omit<KMessageConfig, 'type'>, duration?: number, onClose?: () => void) => KMessageHandle;
   warning: (content: string | VNode | Omit<KMessageConfig, 'type'>, duration?: number, onClose?: () => void) => KMessageHandle;
   loading: (content: string | VNode | Omit<KMessageConfig, 'type'>, duration?: number, onClose?: () => void) => KMessageHandle;
+  /** 包装异步任务：loading → success/error 同 key 原地更新，返回原任务结果并透传异常 */
+  promise: <T>(task: Promise<T> | (() => Promise<T>), config?: KMessagePromiseConfig) => Promise<T>;
   destroy: (key: string) => void;
   destroyAll: () => void;
 }
@@ -120,6 +137,34 @@ export function createMessageService(): KMessageService {
     return { destroy: () => remove(item) };
   }
 
+  let promiseSeq = 0;
+
+  function toConfig(content: KMessagePromiseContent, type: KMessageType, key: string, duration: number): KMessageConfig {
+    if (typeof content === 'string' || typeof content === 'object' && 'shapeFlag' in (content as VNode)) {
+      return { content: content as string | VNode, type, key, duration };
+    }
+    const base = content as Omit<KMessageConfig, 'type'>;
+    return { ...base, type, key, duration: base.duration ?? duration };
+  }
+
+  async function promise<T>(
+    task: Promise<T> | (() => Promise<T>),
+    config: KMessagePromiseConfig = {},
+  ): Promise<T> {
+    const key = config.key ?? `k-message-promise-${++promiseSeq}`;
+    const duration = config.duration ?? 3;
+    open(toConfig(config.loading ?? '加载中…', 'loading', key, 0));
+    try {
+      const value = await (typeof task === 'function' ? task() : task);
+      open(toConfig(config.success ?? '操作成功', 'success', key, duration));
+      return value;
+    } catch (error) {
+      const raw = typeof config.error === 'function' ? config.error(error) : config.error ?? '操作失败';
+      open(toConfig(raw, 'error', key, duration));
+      throw error;
+    }
+  }
+
   const api: KMessageApi = {
     open: (config) => open(typeof config === 'string' ? { content: config } : config),
     info: (a, d, c) => open(normalizeArg(a, d, c, 'info')),
@@ -127,6 +172,7 @@ export function createMessageService(): KMessageService {
     error: (a, d, c) => open(normalizeArg(a, d, c, 'error')),
     warning: (a, d, c) => open(normalizeArg(a, d, c, 'warning')),
     loading: (a, d, c) => open(normalizeArg(a, d, c, 'loading')),
+    promise,
     destroy: (key) => {
       const hit = items.value.find((x) => x.key === key);
       if (hit) remove(hit);

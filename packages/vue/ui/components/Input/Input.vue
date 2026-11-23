@@ -96,7 +96,8 @@
 
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import type { CSSProperties, VNodeChild } from 'vue';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn } from '../../composables/useCustomRender';
@@ -170,7 +171,7 @@ interface KInputProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
   /** 校验态（KForm 下发 / 手动指定）；缺省跟随 status 语义色链 */
   status?: InputStatus;
-  variant?: 'outlined' | 'filled' | 'borderless' | 'underlined';
+  variant?: KFormVariant;
   type?: 'text' | 'password' | 'textarea' | 'search' | 'email' | 'tel' | 'url' | 'number';
   placeholder?: string;
   disabled?: boolean;
@@ -219,7 +220,6 @@ interface KInputProps {
 
 const props = withDefaults(defineProps<KInputProps>(), {
   size: 'md',
-  variant: 'outlined',
   type: 'text',
   rows: 3,
   showPassword: true,
@@ -259,6 +259,8 @@ const hasSuffix = computed(
 
 /* KForm 联动（合并链：prop > FormItem 校验态）；blur/change 回调触发字段校验 */
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 
 const hasMask = computed(
@@ -284,7 +286,7 @@ const overCount = computed(() => {
 const classes = computed(() => [
   'k-input',
   `k-input--${props.size}`,
-  `k-input--${props.variant}`,
+  `k-input--${resolvedVariant.value}`,
   {
     [`k-input--${effectiveStatus.value}`]: effectiveStatus.value,
     'is-disabled': props.disabled,
@@ -469,7 +471,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
   () => props.render,
   () => ({
     size: props.size,
-    variant: props.variant,
+    variant: resolvedVariant.value,
     type: props.type,
     isTextarea: isTextarea.value,
     rows: props.rows,

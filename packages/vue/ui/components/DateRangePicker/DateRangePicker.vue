@@ -254,7 +254,8 @@ import { computed, inject, nextTick, ref, useId, useSlots, watch } from 'vue';
 import type { CSSProperties, Ref, VNodeChild } from 'vue';
 import type { Dayjs } from 'dayjs';
 import { usePopupHost, useOverlayPosition, usePopupDismiss } from '../../composables/usePopup';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import { useBreakpoint } from '../../composables/useBreakpoint';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
@@ -328,7 +329,7 @@ export interface KDateRangePickerRenderScope {
 
 interface KDateRangePickerProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
-  variant?: 'outlined' | 'filled' | 'borderless';
+  variant?: KFormVariant;
   status?: 'error' | 'warning';
   disabled?: boolean;
   clearable?: boolean;
@@ -353,7 +354,6 @@ interface KDateRangePickerProps {
 
 const props = withDefaults(defineProps<KDateRangePickerProps>(), {
   size: 'md',
-  variant: 'outlined',
   startPlaceholder: '开始日期',
   endPlaceholder: '结束日期',
 });
@@ -370,6 +370,8 @@ const { isMobile } = useBreakpoint();
 const uid = useId();
 const slots = useSlots();
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -489,7 +491,7 @@ const popupAttrs = computed(() => ({
 const rootClasses = computed(() => [
   'k-daterange',
   `k-daterange--${props.size}`,
-  `k-daterange--${props.variant}`,
+  `k-daterange--${resolvedVariant.value}`,
   {
     [`k-daterange--${effectiveStatus.value}`]: effectiveStatus.value,
     'is-disabled': props.disabled,
@@ -981,10 +983,17 @@ defineExpose({
   --k-daterange-hover-border-color: transparent;
   --k-daterange-focus-border-color: transparent;
 }
+.k-daterange--underlined {
+  --k-daterange-bg: transparent;
+  border-width: 0 0 var(--k-line-width);
+  border-radius: 0;
+}
 .k-daterange--filled:focus-within,
 .k-daterange--borderless:focus-within,
+.k-daterange--underlined:focus-within,
 .k-daterange--filled.is-open,
-.k-daterange--borderless.is-open {
+.k-daterange--borderless.is-open,
+.k-daterange--underlined.is-open {
   box-shadow: none;
 }
 .k-daterange.is-disabled {

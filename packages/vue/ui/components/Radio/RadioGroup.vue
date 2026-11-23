@@ -27,7 +27,7 @@ import { computed, inject, provide, useSlots } from 'vue';
 import type { VNodeChild } from 'vue';
 import KRadio from './Radio.vue';
 import { RADIO_GROUP_KEY } from './context';
-import type { KRadioOptionInput } from './context';
+import type { KRadioButtonVariant, KRadioOptionInput } from './context';
 import { FORM_ITEM_KEY } from '../Form/context';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn } from '../../composables/useCustomRender';
@@ -39,6 +39,8 @@ export interface KRadioGroupRenderScope {
   /** 归一化后的 options（string → {label, value}）；不传 options 走 slots.default */
   options: { label: string; value: string | number; disabled?: boolean }[];
   shape: 'circle' | 'button';
+  /** button 形态选中段的配色变体（与 KButton 同名词） */
+  variant: KRadioButtonVariant;
   disabled: boolean;
   name: string | undefined;
   value: string | number | undefined;
@@ -54,6 +56,8 @@ interface KRadioGroupProps {
   options?: KRadioOptionInput[];
   /** button = RadioButton 拼接段形态（antd optionType="button"） */
   shape?: 'circle' | 'button';
+  /** button 选中段配色：outlined=主色描边主色字（缺省）/ filled=主色实底白字 / tonal=主色浅底 / text=无框文字 */
+  variant?: KRadioButtonVariant;
   disabled?: boolean;
   name?: string;
   /** 组根节点 id（缺省取 FormItem 自动 id） */
@@ -64,6 +68,7 @@ interface KRadioGroupProps {
 
 const props = withDefaults(defineProps<KRadioGroupProps>(), {
   shape: 'circle',
+  variant: 'outlined',
   disabled: false,
 });
 
@@ -77,6 +82,7 @@ provide(RADIO_GROUP_KEY, {
   value: computed(() => model.value),
   disabled: computed(() => props.disabled),
   shape: computed(() => props.shape),
+  variant: computed(() => props.variant),
   select,
 });
 
@@ -103,6 +109,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KRadi
   () => ({
     options: normalized.value,
     shape: props.shape,
+    variant: props.variant,
     disabled: props.disabled,
     name: props.name,
     value: model.value,

@@ -174,7 +174,8 @@ import type { Dayjs } from 'dayjs';
 import { usePopupHost, useOverlayPosition, usePopupDismiss } from '../../composables/usePopup';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import {
   kDayjs,
   formatPicker,
@@ -211,7 +212,7 @@ export interface KDatePickerRenderScope {
   placeholder: string;
   disabled: boolean | undefined;
   size: 'xs' | 'sm' | 'md' | 'lg';
-  variant: 'outlined' | 'filled' | 'borderless';
+  variant: 'outlined' | 'filled' | 'borderless' | 'underlined';
   /** 合并链：prop > FormItem 校验态 */
   status: 'error' | 'warning' | undefined;
   /** 当前视图周期内任一时间戳（面板标题/网格由它推） */
@@ -307,7 +308,7 @@ type DatePickerPart =
 interface KDatePickerProps {
   picker?: KPickerMode;
   size?: 'xs' | 'sm' | 'md' | 'lg';
-  variant?: 'outlined' | 'filled' | 'borderless';
+  variant?: KFormVariant;
   status?: 'error' | 'warning';
   placeholder?: string;
   disabled?: boolean;
@@ -343,7 +344,6 @@ interface KDatePickerProps {
 const props = withDefaults(defineProps<KDatePickerProps>(), {
   picker: 'date',
   size: 'md',
-  variant: 'outlined',
   showTime: false,
   minuteStep: 1,
   multiple: false,
@@ -362,6 +362,8 @@ const slots = useSlots();
 const uid = useId();
 
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -505,7 +507,7 @@ const todayDisabled = computed(() => isDisabledCell(kDayjs(), props.picker));
 const rootClasses = computed(() => [
   'k-datepicker',
   `k-datepicker--${props.size}`,
-  `k-datepicker--${props.variant}`,
+  `k-datepicker--${resolvedVariant.value}`,
   {
     [`k-datepicker--${effectiveStatus.value}`]: effectiveStatus.value,
     'is-disabled': props.disabled,
@@ -939,7 +941,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KDate
     placeholder: resolvedPlaceholder.value,
     disabled: props.disabled,
     size: props.size,
-    variant: props.variant,
+    variant: resolvedVariant.value,
     status: effectiveStatus.value,
     viewDate: viewTs.value,
     viewLevel: viewLevel.value,
@@ -1152,10 +1154,17 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   --k-datepicker-hover-border-color: transparent;
   --k-datepicker-focus-border-color: transparent;
 }
+.k-datepicker--underlined {
+  --k-datepicker-bg: transparent;
+  border-width: 0 0 var(--k-line-width);
+  border-radius: 0;
+}
 .k-datepicker--filled:focus-within,
 .k-datepicker--borderless:focus-within,
+.k-datepicker--underlined:focus-within,
 .k-datepicker--filled.is-open,
-.k-datepicker--borderless.is-open {
+.k-datepicker--borderless.is-open,
+.k-datepicker--underlined.is-open {
   box-shadow: none;
 }
 .k-datepicker.is-disabled {

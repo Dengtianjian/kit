@@ -19,6 +19,7 @@
       :mask="mask"
       :size="size"
       :status="status"
+      :variant="variant"
       :disabled="disabled"
       :aria-label="ariaLabel"
       :class-names="pinClassNames"
@@ -50,6 +51,7 @@ interface KPasswordInputProps {
   disabled?: boolean;
   size?: KPasswordInputSize;
   status?: KPasswordInputStatus;
+  variant?: 'outlined' | 'filled' | 'borderless' | 'underlined';
   placeholder?: string;
   ariaLabel?: string;
   classNames?: Partial<Record<PasswordInputPart, string>>;

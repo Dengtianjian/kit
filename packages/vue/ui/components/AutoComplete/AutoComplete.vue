@@ -10,7 +10,7 @@
     class="k-autocomplete"
     :class="[
       `k-autocomplete--${size}`,
-      `k-autocomplete--${variant}`,
+      `k-autocomplete--${resolvedVariant}`,
       {
         'is-disabled': disabled,
         'is-open': open,
@@ -99,7 +99,8 @@ import type { CSSProperties, VNodeChild } from 'vue';
 import { useOverlayPosition, usePopupDismiss, usePopupHost } from '../../composables/usePopup';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import type { KSize } from '../../utils/size';
 
 defineOptions({ name: 'KAutoComplete' });
@@ -112,7 +113,7 @@ export interface KAutoCompleteOption {
 }
 
 export type KAutoCompleteSize = Extract<KSize, 'sm' | 'md' | 'lg'>;
-export type KAutoCompleteVariant = 'outlined' | 'filled' | 'borderless';
+export type KAutoCompleteVariant = 'outlined' | 'filled' | 'borderless' | 'underlined';
 export type KAutoCompleteStatus = 'error' | 'warning';
 type AutoCompletePart = 'root' | 'control' | 'input' | 'suffix' | 'popup' | 'option' | 'empty';
 
@@ -149,7 +150,7 @@ interface KAutoCompleteProps {
   disabled?: boolean;
   readonly?: boolean;
   size?: KAutoCompleteSize;
-  variant?: KAutoCompleteVariant;
+  variant?: KFormVariant;
   status?: KAutoCompleteStatus;
   maxlength?: number;
   notFoundContent?: string;
@@ -169,7 +170,6 @@ const props = withDefaults(defineProps<KAutoCompleteProps>(), {
   disabled: false,
   readonly: false,
   size: 'md',
-  variant: 'outlined',
   notFoundContent: '无匹配项',
 });
 
@@ -183,6 +183,8 @@ const emit = defineEmits<{
 
 const model = defineModel<string>({ default: '' });
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const slots = useSlots();
 const uid = useId();
 const rootEl = ref<HTMLElement | null>(null);
@@ -494,14 +496,31 @@ defineSlots<{
 }
 .k-autocomplete--filled .k-autocomplete__control {
   border-color: transparent;
-  background: var(--k-color-fill-secondary);
+  background: var(--k-color-fill-tertiary);
 }
 .k-autocomplete--borderless .k-autocomplete__control {
   border-color: transparent;
   background: transparent;
 }
+.k-autocomplete--underlined .k-autocomplete__control {
+  border-width: 0 0 var(--k-line-width);
+  border-radius: 0;
+  background: transparent;
+}
+.k-autocomplete--underlined .k-autocomplete__control:focus-within,
+.k-autocomplete--underlined.is-open .k-autocomplete__control,
+.k-autocomplete--filled .k-autocomplete__control:focus-within,
+.k-autocomplete--filled.is-open .k-autocomplete__control,
+.k-autocomplete--borderless .k-autocomplete__control:focus-within,
+.k-autocomplete--borderless.is-open .k-autocomplete__control {
+  box-shadow: none;
+}
 .k-autocomplete:not(.is-disabled) .k-autocomplete__control:hover {
   border-color: var(--k-color-primary-hover);
+}
+.k-autocomplete--filled:not(.is-disabled) .k-autocomplete__control:hover,
+.k-autocomplete--borderless:not(.is-disabled) .k-autocomplete__control:hover {
+  border-color: transparent;
 }
 .k-autocomplete.is-open .k-autocomplete__control,
 .k-autocomplete__control:focus-within {

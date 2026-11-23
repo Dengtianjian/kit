@@ -35,7 +35,11 @@ export interface FormContext {
   rules: Ref<Record<string, unknown> | undefined>;
   /** 标签冒号开关（antd colon），FormItem 渲染标签时消费 */
   colon: Ref<boolean>;
+  /** 表单级控件外观；控件未显式传 variant 时继承 */
+  variant: Ref<KFormVariant | undefined>;
   register: (item: FormItemMeta) => void;
   unregister: (name: string) => void;
 }
 export const FORM_KEY: InjectionKey<FormContext> = Symbol('k-form');
+
+export type KFormVariant = 'outlined' | 'filled' | 'borderless' | 'underlined';

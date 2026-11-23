@@ -134,7 +134,6 @@ export { default as KContextMenu } from "./components/ContextMenu/ContextMenu.vu
 export { default as KScrollArea } from "./components/ScrollArea/ScrollArea.vue";
 export { default as KKbd } from "./components/Kbd/Kbd.vue";
 export { default as KUser } from "./components/User/User.vue";
-export { default as KBanner } from "./components/Banner/Banner.vue";
 export { default as KMarquee } from "./components/Marquee/Marquee.vue";
 export { default as KSplitter } from "./components/Splitter/Splitter.vue";
 export { default as KQRCode } from "./components/QRCode/QRCode.vue";
@@ -183,7 +182,6 @@ export { default as KSafeArea } from "./components/SafeArea/SafeArea.vue";
 export { default as KSignature } from "./components/Signature/Signature.vue";
 export type { KKbdSize, KKbdVariant } from "./components/Kbd/Kbd.vue";
 export type { KUserSize, KUserStatus, KUserOrientation } from "./components/User/User.vue";
-export type { KBannerType, KBannerSize } from "./components/Banner/Banner.vue";
 export type { KMarqueeDirection } from "./components/Marquee/Marquee.vue";
 export type { KScrollAreaType } from "./components/ScrollArea/ScrollArea.vue";
 export type { KContextMenuItem } from "./components/ContextMenu/ContextMenu.vue";
@@ -284,7 +282,7 @@ export type { KInputRenderScope } from "./components/Input/Input.vue";
 export type { KInputNumberRenderScope } from "./components/InputNumber/InputNumber.vue";
 export type { KFormRenderScope } from "./components/Form/Form.vue";
 export type { KFormItemRenderScope } from "./components/Form/FormItem.vue";
-export type { KAlertRenderScope, KAlertSize } from "./components/Alert/Alert.vue";
+export type { KAlertRenderScope, KAlertSize, KAlertVariant } from "./components/Alert/Alert.vue";
 export type {
   KTagColor,
   KTagPresetColor,
@@ -489,7 +487,7 @@ export type {
 export type { KRenderFn, KOnPack } from "./composables/useCustomRender";
 export { onProps } from "./composables/useCustomRender";
 export type { KCheckboxOption, KCheckboxOptionInput } from "./components/Checkbox/types";
-export type { KRadioOption, KRadioOptionInput } from "./components/Radio/context";
+export type { KRadioOption, KRadioOptionInput, KRadioButtonVariant } from "./components/Radio/context";
 export type { KOverlayPlacement } from "./utils/overlay";
 export type {
   KModalApi,
@@ -502,6 +500,8 @@ export type {
   KMessageApi,
   KMessageConfig,
   KMessageHandle,
+  KMessagePromiseConfig,
+  KMessagePromiseContent,
   KMessageSize,
   KMessageType,
 } from "./components/Message/service";

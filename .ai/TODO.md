@@ -33,7 +33,6 @@
 - [x] `KScrollArea`
 - [x] `KKbd`
 - [x] `KUser`
-- [x] `KBanner`
 - [x] `KMarquee`
 - [x] `KSplitter`
 - [x] `KQRCode`（零依赖 byte 模式 + SVG）

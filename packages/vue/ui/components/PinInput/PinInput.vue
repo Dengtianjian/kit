@@ -4,6 +4,7 @@
     class="k-pin-input"
     :class="[
       `k-pin-input--${size}`,
+      `k-pin-input--${resolvedVariant}`,
       status ? `is-${status}` : undefined,
       { 'is-disabled': disabled, 'is-readonly': readonly, 'is-masked': mask },
       classNames?.root,
@@ -59,8 +60,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, inject } from 'vue';
 import type { CSSProperties } from 'vue';
+import { FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 
 defineOptions({ name: 'KPinInput' });
 
@@ -75,6 +78,7 @@ interface KPinInputProps {
   otp?: boolean;
   size?: KPinInputSize;
   status?: KPinInputStatus;
+  variant?: KFormVariant;
   disabled?: boolean;
   readonly?: boolean;
   groupSize?: number;
@@ -97,6 +101,9 @@ const props = withDefaults(defineProps<KPinInputProps>(), {
   separator: '-',
   ariaLabel: '验证码',
 });
+
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 
 const model = defineModel<string>({ default: '' });
 const emit = defineEmits<{
@@ -318,6 +325,23 @@ defineExpose({ focus, clear, value: model });
 }
 .k-pin-input.is-readonly .k-pin-input__item {
   background: var(--k-color-fill-quaternary);
+}
+.k-pin-input--filled .k-pin-input__item {
+  border-color: transparent;
+  background: var(--k-color-fill-tertiary);
+}
+.k-pin-input--borderless .k-pin-input__item {
+  border-color: transparent;
+  background: transparent;
+}
+.k-pin-input--underlined .k-pin-input__item {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+}
+.k-pin-input--filled .k-pin-input__item:hover:not(:disabled):not(:read-only),
+.k-pin-input--borderless .k-pin-input__item:hover:not(:disabled):not(:read-only) {
+  border-color: transparent;
 }
 .k-pin-input__separator {
   color: var(--k-color-text-tertiary);

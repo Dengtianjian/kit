@@ -2,7 +2,7 @@
   <div
     data-part="root"
     class="k-search-bar"
-    :class="[`k-search-bar--${shape}`, `k-search-bar--${size}`, { 'is-disabled': disabled }, classNames?.root]"
+    :class="[`k-search-bar--${shape}`, `k-search-bar--${size}`, `k-search-bar--${resolvedVariant}`, { 'is-disabled': disabled }, classNames?.root]"
     :style="styles?.root"
     role="search"
   >
@@ -63,8 +63,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed, inject } from 'vue';
 import type { CSSProperties } from 'vue';
+import { FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 
 defineOptions({ name: 'KSearchBar' });
 
@@ -78,6 +80,7 @@ interface KSearchBarProps {
   actionText?: string;
   shape?: KSearchBarShape;
   size?: KSearchBarSize;
+  variant?: KFormVariant;
   disabled?: boolean;
   autofocus?: boolean;
   maxlength?: number;
@@ -86,17 +89,21 @@ interface KSearchBarProps {
   styles?: Partial<Record<SearchBarPart, CSSProperties>>;
 }
 
-withDefaults(defineProps<KSearchBarProps>(), {
+const props = withDefaults(defineProps<KSearchBarProps>(), {
   placeholder: '搜索',
   showAction: false,
   actionText: '取消',
   shape: 'round',
   size: 'md',
+  variant: 'filled',
   disabled: false,
   autofocus: false,
   maxlength: undefined,
   ariaLabel: '搜索',
 });
+
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'filled');
 
 const model = defineModel<string>({ default: '' });
 const emit = defineEmits<{
@@ -169,6 +176,28 @@ defineExpose({ focus: () => inputRef.value?.focus(), blur: () => inputRef.value?
 .k-search-bar__field:focus-within {
   border-color: var(--k-color-primary-border);
   background: var(--k-color-bg-container);
+}
+.k-search-bar--outlined .k-search-bar__field {
+  background: var(--k-color-bg-container);
+  border-color: var(--k-color-border);
+}
+.k-search-bar--outlined .k-search-bar__field:focus-within {
+  border-color: var(--k-color-primary);
+}
+.k-search-bar--borderless .k-search-bar__field,
+.k-search-bar--borderless .k-search-bar__field:focus-within {
+  background: transparent;
+  border-color: transparent;
+}
+.k-search-bar--underlined .k-search-bar__field {
+  border-width: 0 0 1px;
+  border-color: var(--k-color-border);
+  border-radius: 0;
+  background: transparent;
+}
+.k-search-bar--underlined .k-search-bar__field:focus-within {
+  border-bottom-color: var(--k-color-primary);
+  background: transparent;
 }
 .k-search-bar__icon {
   display: inline-flex;

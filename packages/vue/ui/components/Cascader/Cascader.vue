@@ -10,6 +10,7 @@
     class="k-cascader"
     :class="[
       `k-cascader--${size}`,
+      `k-cascader--${resolvedVariant}`,
       {
         'is-open': open,
         'is-disabled': disabled,
@@ -152,7 +153,8 @@ import type { CSSProperties, VNodeChild } from 'vue';
 import { useOverlayPosition, usePopupDismiss, usePopupHost } from '../../composables/usePopup';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import {
   findTreeRowByPath,
   searchTreeRows,
@@ -181,6 +183,7 @@ export interface KCascaderRenderScope {
   disabled: boolean;
   size: KCascaderSize;
   status: KCascaderStatus | undefined;
+  variant: 'outlined' | 'filled' | 'borderless' | 'underlined';
   rootAttrs: Record<string, unknown>;
   controlAttrs: Record<string, unknown>;
   controlOn: KOnPack;
@@ -206,6 +209,7 @@ interface KCascaderProps {
   disabled?: boolean;
   size?: KCascaderSize;
   status?: KCascaderStatus;
+  variant?: KFormVariant;
   ariaLabel?: string;
   render?: KRenderFn<KCascaderRenderScope>;
   classNames?: Partial<Record<CascaderPart, string>>;
@@ -238,6 +242,8 @@ const emit = defineEmits<{
 
 const model = defineModel<KCascaderValue>({ default: null });
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const slots = useSlots();
 const rootEl = ref<HTMLElement | null>(null);
 const controlEl = ref<HTMLElement | null>(null);
@@ -468,6 +474,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KCasc
     disabled: props.disabled,
     size: props.size,
     status: effectiveStatus.value,
+    variant: resolvedVariant.value,
     rootAttrs,
     controlAttrs: controlAttrs.value,
     controlOn,
@@ -535,6 +542,36 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
 }
 .k-cascader--error .k-cascader__control { border-color: var(--k-color-error); }
 .k-cascader--warning .k-cascader__control { border-color: var(--k-color-warning); }
+.k-cascader--filled {
+  --k-cascader-bg: var(--k-color-fill-tertiary);
+  --k-cascader-border: transparent;
+}
+.k-cascader--borderless {
+  --k-cascader-bg: transparent;
+  --k-cascader-border: transparent;
+}
+.k-cascader--underlined {
+  --k-cascader-bg: transparent;
+  --k-cascader-radius: 0;
+}
+.k-cascader--underlined .k-cascader__control {
+  border-width: 0 0 var(--k-line-width);
+}
+.k-cascader--filled:not(.is-disabled) .k-cascader__control:hover,
+.k-cascader--borderless:not(.is-disabled) .k-cascader__control:hover {
+  border-color: transparent;
+}
+.k-cascader--filled.is-open .k-cascader__control,
+.k-cascader--filled .k-cascader__control:focus-visible,
+.k-cascader--borderless.is-open .k-cascader__control,
+.k-cascader--borderless .k-cascader__control:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+}
+.k-cascader--underlined.is-open .k-cascader__control,
+.k-cascader--underlined .k-cascader__control:focus-visible {
+  box-shadow: none;
+}
 .k-cascader__content {
   flex: auto;
   display: flex;

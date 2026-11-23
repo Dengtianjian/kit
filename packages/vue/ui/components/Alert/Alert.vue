@@ -12,6 +12,7 @@
     :class="[
       `k-alert--${type}`,
       `k-alert--${size}`,
+      `k-alert--${variant}`,
       { 'k-alert--banner': banner, 'k-alert--with-description': Boolean(description || $slots.description) },
       classNames?.root,
     ]"
@@ -77,6 +78,7 @@ import type { KRenderFn } from '../../composables/useCustomRender';
 defineOptions({ name: 'KAlert' });
 
 type AlertType = 'info' | 'success' | 'warning' | 'error';
+export type KAlertVariant = 'outlined' | 'filled' | 'tonal' | 'text' | 'plain' | 'soft';
 export type KAlertSize = Extract<KSize, 'sm' | 'md' | 'lg'>;
 type AlertPart = 'root' | 'icon' | 'content' | 'title' | 'description' | 'action' | 'close';
 
@@ -88,6 +90,7 @@ export interface KAlertRenderScope {
   showIcon: boolean;
   closable: boolean;
   banner: boolean;
+  variant: KAlertVariant;
   size: KAlertSize;
   visible: boolean;
   rootAttrs: Record<string, unknown>;
@@ -107,7 +110,9 @@ interface KAlertProps {
   closable?: boolean;
   /** 受控开合（v-model:open）；关闭按钮走 update:open=false */
   open?: boolean;
-  /** banner：贴边通告条（直角、通栏感由使用容器决定） */
+  /** 外观变体；plain = 贴边通告条（保留上下边框）/ soft = 贴边且四边无边框 */
+  variant?: KAlertVariant;
+  /** 贴边形态的布尔别名（等同 variant="plain"，两者叠加不重复） */
   banner?: boolean;
   /** 尺寸：字号、内边距、图标与关闭钮同步缩放 */
   size?: KAlertSize;
@@ -123,6 +128,7 @@ const props = withDefaults(defineProps<KAlertProps>(), {
   closable: false,
   open: true,
   banner: false,
+  variant: 'outlined',
   size: 'md',
 });
 
@@ -136,6 +142,7 @@ const innerOpen = ref(true);
 const instance = getCurrentInstance()!;
 const controlled = computed(() => 'open' in (instance.vnode.props ?? {}));
 const visible = computed(() => (controlled.value ? props.open : innerOpen.value));
+const isBanner = computed(() => props.banner || props.variant === 'plain' || props.variant === 'soft');
 
 const CIRCLE = 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z';
 const ICON_PATH: Record<AlertType, string> = {
@@ -163,7 +170,8 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KAler
     description: props.description,
     showIcon: props.showIcon,
     closable: props.closable,
-    banner: props.banner,
+    banner: isBanner.value,
+    variant: props.variant,
     size: props.size,
     visible: visible.value,
     rootAttrs,
@@ -194,6 +202,11 @@ defineSlots<{
   --k-alert-close-size: var(--k-font-size);
   --k-alert-gap: var(--k-size-xs);
   --k-alert-close-color: var(--k-color-text-tertiary);
+  --k-alert-text-color: var(--k-color-text);
+  --k-alert-desc-color: var(--k-color-text-secondary);
+  --k-alert-solid: var(--k-color-info);
+  --k-alert-accent-text: var(--k-color-info-text-strong);
+  --k-alert-accent-desc: var(--k-color-info-text);
 
   position: relative;
   display: flex;
@@ -203,7 +216,7 @@ defineSlots<{
   border: var(--k-line-width) solid var(--k-alert-border-color);
   border-radius: var(--k-alert-radius);
   background-color: var(--k-alert-bg);
-  color: var(--k-color-text);
+  color: var(--k-alert-text-color);
   font-family: inherit;
   font-size: var(--k-alert-font-size);
   line-height: var(--k-line-height);
@@ -231,21 +244,70 @@ defineSlots<{
   --k-alert-bg: var(--k-color-success-bg);
   --k-alert-border-color: var(--k-color-success-border);
   --k-alert-icon-color: var(--k-color-success);
+  --k-alert-solid: var(--k-color-success);
+  --k-alert-accent-text: var(--k-color-success-text-strong);
+  --k-alert-accent-desc: var(--k-color-success-text);
 }
 .k-alert--warning {
   --k-alert-bg: var(--k-color-warning-bg);
   --k-alert-border-color: var(--k-color-warning-border);
   --k-alert-icon-color: var(--k-color-warning);
+  --k-alert-solid: var(--k-color-warning);
+  --k-alert-accent-text: var(--k-color-warning-text-strong);
+  --k-alert-accent-desc: var(--k-color-warning-text);
 }
 .k-alert--error {
   --k-alert-bg: var(--k-color-error-bg);
   --k-alert-border-color: var(--k-color-error-border);
   --k-alert-icon-color: var(--k-color-error);
+  --k-alert-solid: var(--k-color-error);
+  --k-alert-accent-text: var(--k-color-error-text-strong);
+  --k-alert-accent-desc: var(--k-color-error-text);
 }
-.k-alert--banner {
+.k-alert--banner,
+.k-alert--plain {
   --k-alert-radius: var(--k-border-radius-none);
   border-left: none;
   border-right: none;
+}
+.k-alert--soft {
+  --k-alert-radius: var(--k-border-radius-none);
+  border-color: transparent;
+  border-left: none;
+  border-right: none;
+}
+
+/* ---------- 颜色变体：outlined 为现状（浅底 + 描边）；plain/soft 为贴边形态的边框两档 ---------- */
+.k-alert--filled {
+  --k-alert-bg: var(--k-alert-solid);
+  --k-alert-border-color: var(--k-alert-solid);
+  --k-alert-icon-color: var(--k-color-text-light-solid);
+  --k-alert-text-color: var(--k-color-text-light-solid);
+  --k-alert-desc-color: color-mix(in oklab, var(--k-color-text-light-solid) 85%, transparent);
+  --k-alert-close-color: color-mix(in oklab, var(--k-color-text-light-solid) 72%, transparent);
+}
+.k-alert--filled .k-alert__close:hover {
+  color: var(--k-color-text-light-solid);
+}
+.k-alert--tonal {
+  --k-alert-bg: var(--k-color-fill-tertiary);
+  --k-alert-border-color: transparent;
+  --k-alert-icon-color: var(--k-alert-solid);
+  --k-alert-text-color: var(--k-alert-accent-text);
+  --k-alert-desc-color: var(--k-alert-accent-desc);
+  --k-alert-close-color: var(--k-alert-accent-desc);
+}
+.k-alert--text {
+  --k-alert-bg: transparent;
+  --k-alert-border-color: transparent;
+  --k-alert-icon-color: var(--k-alert-solid);
+  --k-alert-text-color: var(--k-alert-accent-text);
+  --k-alert-desc-color: var(--k-alert-accent-desc);
+  --k-alert-close-color: var(--k-alert-accent-desc);
+}
+.k-alert--tonal .k-alert__close:hover,
+.k-alert--text .k-alert__close:hover {
+  color: var(--k-alert-text-color);
 }
 
 .k-alert__icon {
@@ -270,7 +332,7 @@ defineSlots<{
 }
 .k-alert__description {
   margin-top: var(--k-size-xxs);
-  color: var(--k-color-text-secondary);
+  color: var(--k-alert-desc-color);
   font-size: var(--k-alert-description-size);
   line-height: var(--k-line-height);
   word-break: break-word;

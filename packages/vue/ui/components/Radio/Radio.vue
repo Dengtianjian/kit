@@ -7,7 +7,7 @@
     v-else
     class="k-radio"
     :class="[
-      isButton ? 'k-radio--button' : 'k-radio--circle',
+      isButton ? ['k-radio--button', `k-radio--button-${variant}`] : 'k-radio--circle',
       { 'is-checked': isChecked, 'is-disabled': isDisabled },
       classNames?.root,
     ]"
@@ -34,6 +34,7 @@
 import { computed, inject, ref, useSlots } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
 import { RADIO_GROUP_KEY } from './context';
+import type { KRadioButtonVariant } from './context';
 import { FORM_ITEM_KEY } from '../Form/context';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn } from '../../composables/useCustomRender';
@@ -51,6 +52,8 @@ export interface KRadioRenderScope {
   disabled: boolean;
   /** 组 shape=button 注入的拼接段形态标记 */
   button: boolean;
+  /** button 段配色变体（与 KButton 同名词） */
+  variant: KRadioButtonVariant;
   name: string | undefined;
   id: string | undefined;
   inputEl: typeof inputEl;
@@ -91,6 +94,7 @@ const isChecked = computed(() =>
 );
 const isDisabled = computed(() => props.disabled || (group?.disabled.value ?? false));
 const isButton = computed(() => group?.shape.value === 'button');
+const variant = computed<KRadioButtonVariant>(() => group?.variant.value ?? 'outlined');
 
 function onChange() {
   if (group && props.value != null) group.select(props.value);
@@ -121,6 +125,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KRadi
     checked: isChecked.value,
     disabled: isDisabled.value,
     button: isButton.value,
+    variant: variant.value,
     name: props.name,
     id: props.id,
     inputEl,
@@ -206,7 +211,7 @@ defineExpose({ inputEl, focus: () => inputEl.value?.focus() });
   position: relative;
   gap: 0;
   white-space: nowrap;
-  padding: 0 var(--k-radio-btn-padding-x, var(--k-size));
+  padding: 0 var(--k-radio-btn-padding-x, var(--k-padding-md));
   min-height: var(--k-control-height);
   border: var(--k-line-width) solid var(--k-radio-border);
   border-left-width: 0;
@@ -255,6 +260,80 @@ defineExpose({ inputEl, focus: () => inputEl.value?.focus() });
 }
 .k-radio--button.is-checked:not(.is-disabled):hover {
   color: var(--k-color-primary-hover);
+}
+/* ---------- variant 轴（仅 button）：选中段沿用 KButton 的浓度阶梯（描边 / 实底 / 浅底 / 文字） ---------- */
+/* filled = 实底主色白字（对齐 KButton primary×outlined 的实底观感） */
+.k-radio--button-filled.is-checked:not(.is-disabled) {
+  background-color: var(--k-radio-checked-border);
+  border-color: var(--k-radio-checked-border);
+  color: var(--k-color-text-light-solid);
+}
+.k-radio--button-filled.is-checked:not(.is-disabled)::before {
+  background-color: var(--k-radio-checked-border);
+}
+.k-radio--button-filled.is-checked:not(.is-disabled):hover {
+  background-color: var(--k-color-primary-hover);
+  border-color: var(--k-color-primary-hover);
+  color: var(--k-color-text-light-solid);
+}
+.k-radio--button-filled.is-checked:not(.is-disabled):hover::before {
+  background-color: var(--k-color-primary-hover);
+}
+.k-radio--button-filled.is-checked:not(.is-disabled):active {
+  background-color: var(--k-color-primary-active);
+  border-color: var(--k-color-primary-active);
+}
+.k-radio--button-filled.is-checked:not(.is-disabled):active::before {
+  background-color: var(--k-color-primary-active);
+}
+
+/* tonal = 主色浅底 + 主色描边 + 主色深字（KButton filled 的浅底观感，补边保持拼接闭合） */
+.k-radio--button-tonal.is-checked:not(.is-disabled) {
+  background-color: var(--k-color-primary-bg);
+  border-color: var(--k-color-primary-border);
+  color: var(--k-color-primary-text-strong);
+}
+.k-radio--button-tonal.is-checked:not(.is-disabled)::before {
+  background-color: var(--k-color-primary-border);
+}
+.k-radio--button-tonal.is-checked:not(.is-disabled):hover {
+  background-color: var(--k-color-primary-bg-hover);
+  border-color: var(--k-color-primary-border-hover);
+}
+.k-radio--button-tonal.is-checked:not(.is-disabled):hover::before {
+  background-color: var(--k-color-primary-border-hover);
+}
+.k-radio--button-tonal.is-checked:not(.is-disabled):active {
+  background-color: var(--k-color-primary-bg-hover);
+}
+
+/* text = 无框无底纯文字段，选中变主色深字（对齐 KButton primary×text） */
+.k-radio--button-text,
+.k-radio--button-text.is-checked:not(.is-disabled) {
+  border-color: transparent;
+  background-color: transparent;
+}
+.k-radio--button-text::before,
+.k-radio--button-text.is-checked::before {
+  background-color: transparent;
+}
+.k-radio--button-text.is-checked:not(.is-disabled) {
+  color: var(--k-color-primary-text-strong);
+}
+.k-radio--button-text.is-checked:not(.is-disabled):hover {
+  color: var(--k-color-primary-text-hover);
+}
+.k-radio--button-text.is-disabled {
+  background-color: transparent;
+}
+/* 禁用选中段收成中性边，避免实底/浅底变体残留主色描边 */
+.k-radio--button-filled.is-checked.is-disabled,
+.k-radio--button-tonal.is-checked.is-disabled {
+  border-color: var(--k-color-border);
+}
+.k-radio--button-filled.is-checked.is-disabled::before,
+.k-radio--button-tonal.is-checked.is-disabled::before {
+  background-color: var(--k-color-border);
 }
 .k-radio--button:has(.k-radio__input:focus-visible) {
   box-shadow: 0 0 0 var(--k-radio-outline-width) var(--k-radio-outline);

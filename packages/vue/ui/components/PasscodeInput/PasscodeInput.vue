@@ -5,6 +5,7 @@
     :mask="mask"
     :size="size"
     :status="status"
+    :variant="variant"
     :disabled="disabled"
     :aria-label="ariaLabel"
   />
@@ -20,6 +21,7 @@ interface KPasscodeInputProps {
   mask?: boolean;
   size?: KPinInputSize;
   status?: KPinInputStatus;
+  variant?: 'outlined' | 'filled' | 'borderless' | 'underlined';
   disabled?: boolean;
   ariaLabel?: string;
 }

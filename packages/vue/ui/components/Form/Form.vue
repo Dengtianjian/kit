@@ -23,7 +23,7 @@
 import { computed, onBeforeUnmount, provide, ref, useSlots } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
 import { FORM_KEY } from './context';
-import type { FormItemMeta } from './context';
+import type { FormItemMeta, KFormVariant } from './context';
 import { useResponsiveValue } from '../../composables/useResponsiveValue';
 import type { KResponsiveValue, KResponsiveMap } from '../../composables/useResponsiveValue';
 import { useCustomRender } from '../../composables/useCustomRender';
@@ -41,6 +41,8 @@ export interface KFormRenderScope {
   labelWidth: string;
   labelAlign: FormLabelAlign;
   colon: boolean;
+  /** 表单级控件外观（outlined/filled/borderless/underlined）；控件未显式传 variant 时继承 */
+  variant: KFormVariant | undefined;
   model: Record<string, unknown> | undefined;
   rules: Record<string, unknown> | undefined;
   validating: boolean;
@@ -69,6 +71,8 @@ interface KFormProps {
   labelAlign?: FormLabelAlign | KResponsiveMap<FormLabelAlign> | string;
   /** 标签后冒号（antd 同款默认开）；对象/字符串按断点取值 */
   colon?: boolean | KResponsiveMap<boolean> | string;
+  /** 表单级控件外观；子控件未显式传 variant 时继承 */
+  variant?: KFormVariant;
   /** 自定义渲染闭包（#render 插槽优先）；提供时整件视觉输出被替换 */
   render?: KRenderFn<KFormRenderScope>;
   classNames?: { root?: string };
@@ -117,6 +121,7 @@ provide(FORM_KEY, {
   model: computed(() => props.model),
   rules: computed(() => props.rules),
   colon: computed(() => colonValue.value),
+  variant: computed(() => props.variant),
   register: (item) => items.set(item.name, item),
   unregister: (name) => items.delete(name),
 });
@@ -181,6 +186,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KForm
     labelWidth: labelWidthCss.value,
     labelAlign: labelAlignValue.value,
     colon: colonValue.value,
+    variant: props.variant,
     model: props.model,
     rules: props.rules,
     validating: validating.value,
@@ -202,7 +208,7 @@ defineSlots<{
 <style>
 .k-form {
   --k-form-label-width: 100px;
-  --k-form-gap: var(--k-size-lg);
+  --k-form-gap: var(--k-size-sm);
   --k-form-item-gap: var(--k-size-xs);
 
   display: flex;

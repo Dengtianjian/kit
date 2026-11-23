@@ -10,6 +10,7 @@
     class="k-treeselect"
     :class="[
       `k-treeselect--${size}`,
+      `k-treeselect--${resolvedVariant}`,
       {
         'is-open': open,
         'is-disabled': disabled,
@@ -139,7 +140,8 @@ import type { CSSProperties, VNodeChild } from 'vue';
 import { useOverlayPosition, usePopupDismiss, usePopupHost } from '../../composables/usePopup';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import {
   filterTreeOptions,
   findTreeRowByValue,
@@ -168,6 +170,7 @@ export interface KTreeSelectRenderScope {
   disabled: boolean;
   size: KTreeSelectSize;
   status: KTreeSelectStatus | undefined;
+  variant: 'outlined' | 'filled' | 'borderless' | 'underlined';
   rootAttrs: Record<string, unknown>;
   controlAttrs: Record<string, unknown>;
   controlOn: KOnPack;
@@ -192,6 +195,7 @@ interface KTreeSelectProps {
   disabled?: boolean;
   size?: KTreeSelectSize;
   status?: KTreeSelectStatus;
+  variant?: KFormVariant;
   ariaLabel?: string;
   render?: KRenderFn<KTreeSelectRenderScope>;
   classNames?: Partial<Record<TreeSelectPart, string>>;
@@ -223,6 +227,8 @@ const emit = defineEmits<{
 
 const model = defineModel<KTreeSelectValue>({ default: null });
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const slots = useSlots();
 const rootEl = ref<HTMLElement | null>(null);
 const controlEl = ref<HTMLElement | null>(null);
@@ -427,6 +433,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KTree
     disabled: props.disabled,
     size: props.size,
     status: effectiveStatus.value,
+    variant: resolvedVariant.value,
     rootAttrs,
     controlAttrs: controlAttrs.value,
     controlOn,
@@ -493,6 +500,36 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
 }
 .k-treeselect--error .k-treeselect__control { border-color: var(--k-color-error); }
 .k-treeselect--warning .k-treeselect__control { border-color: var(--k-color-warning); }
+.k-treeselect--filled {
+  --k-treeselect-bg: var(--k-color-fill-tertiary);
+  --k-treeselect-border: transparent;
+}
+.k-treeselect--borderless {
+  --k-treeselect-bg: transparent;
+  --k-treeselect-border: transparent;
+}
+.k-treeselect--underlined {
+  --k-treeselect-bg: transparent;
+  --k-treeselect-radius: 0;
+}
+.k-treeselect--underlined .k-treeselect__control {
+  border-width: 0 0 var(--k-line-width);
+}
+.k-treeselect--filled:not(.is-disabled) .k-treeselect__control:hover,
+.k-treeselect--borderless:not(.is-disabled) .k-treeselect__control:hover {
+  border-color: transparent;
+}
+.k-treeselect--filled.is-open .k-treeselect__control,
+.k-treeselect--filled .k-treeselect__control:focus-visible,
+.k-treeselect--borderless.is-open .k-treeselect__control,
+.k-treeselect--borderless .k-treeselect__control:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+}
+.k-treeselect--underlined.is-open .k-treeselect__control,
+.k-treeselect--underlined .k-treeselect__control:focus-visible {
+  box-shadow: none;
+}
 .k-treeselect__content {
   flex: auto;
   display: flex;

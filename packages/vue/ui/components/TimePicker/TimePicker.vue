@@ -10,6 +10,7 @@
     class="k-timepicker"
     :class="[
       `k-timepicker--${size}`,
+      `k-timepicker--${resolvedVariant}`,
       {
         'is-open': open,
         'is-range': rangeMode,
@@ -127,7 +128,8 @@ import type { CSSProperties, VNodeChild } from 'vue';
 import { useOverlayPosition, usePopupDismiss, usePopupHost } from '../../composables/usePopup';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import {
   buildTimeList,
   formatTimeLabel,
@@ -157,6 +159,7 @@ export interface KTimePickerRenderScope {
   readonly: boolean;
   size: KTimePickerSize;
   status: KTimePickerStatus | undefined;
+  variant: 'outlined' | 'filled' | 'borderless' | 'underlined';
   rootAttrs: Record<string, unknown>;
   triggerAttrs: Record<string, unknown>;
   triggerOn: KOnPack;
@@ -181,6 +184,7 @@ interface KTimePickerProps {
   readonly?: boolean;
   size?: KTimePickerSize;
   status?: KTimePickerStatus;
+  variant?: KFormVariant;
   rangeSeparator?: string;
   ariaLabel?: string;
   render?: KRenderFn<KTimePickerRenderScope>;
@@ -212,6 +216,8 @@ const emit = defineEmits<{
 
 const model = defineModel<KTimePickerValue>({ default: null });
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const slots = useSlots();
 const rootEl = ref<HTMLElement | null>(null);
 const popupEl = ref<HTMLElement | null>(null);
@@ -388,6 +394,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KTime
     readonly: props.readonly,
     size: props.size,
     status: effectiveStatus.value,
+    variant: resolvedVariant.value,
     rootAttrs,
     triggerAttrs: triggerAttrs.value,
     triggerOn,
@@ -462,6 +469,33 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
 }
 .k-timepicker--error .k-timepicker__input { border-color: var(--k-color-error); }
 .k-timepicker--warning .k-timepicker__input { border-color: var(--k-color-warning); }
+.k-timepicker--filled {
+  --k-timepicker-bg: var(--k-color-fill-tertiary);
+  --k-timepicker-border: transparent;
+}
+.k-timepicker--borderless {
+  --k-timepicker-bg: transparent;
+  --k-timepicker-border: transparent;
+}
+.k-timepicker--underlined {
+  --k-timepicker-bg: transparent;
+}
+.k-timepicker--underlined .k-timepicker__input {
+  border-width: 0 0 var(--k-line-width);
+  border-radius: 0;
+}
+.k-timepicker--filled.is-open .k-timepicker__input,
+.k-timepicker--filled .k-timepicker__input:focus-visible,
+.k-timepicker--borderless.is-open .k-timepicker__input,
+.k-timepicker--borderless .k-timepicker__input:focus-visible,
+.k-timepicker--underlined.is-open .k-timepicker__input,
+.k-timepicker--underlined .k-timepicker__input:focus-visible {
+  box-shadow: none;
+}
+.k-timepicker--filled:not(.is-disabled) .k-timepicker__input:hover,
+.k-timepicker--borderless:not(.is-disabled) .k-timepicker__input:hover {
+  border-color: transparent;
+}
 .k-timepicker__suffix {
   position: absolute;
   right: var(--k-size-sm);

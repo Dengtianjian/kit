@@ -229,7 +229,8 @@ import { useKConfig } from '../../composables/useKConfig';
 import { useOverlayPosition } from '../../composables/usePopup';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import KTooltip from '../Tooltip/Tooltip.vue';
 import { buildVirtualOffsets, getVariableVirtualRange } from '../../utils/virtual';
 
@@ -329,7 +330,7 @@ interface KSelectProps {
   mode?: 'multiple';
   size?: 'xs' | 'sm' | 'md' | 'lg';
   status?: 'error' | 'warning';
-  variant?: 'outlined' | 'filled' | 'borderless';
+  variant?: KFormVariant;
   placeholder?: string;
   disabled?: boolean;
   allowClear?: boolean;
@@ -355,7 +356,6 @@ interface KSelectProps {
 const props = withDefaults(defineProps<KSelectProps>(), {
   options: () => [],
   size: 'md',
-  variant: 'outlined',
   placeholder: '请选择',
 });
 
@@ -377,6 +377,8 @@ const config = useKConfig();
 const uid = useId();
 
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -557,7 +559,7 @@ function scrollActiveIntoView() {
 const rootClasses = computed(() => [
   'k-select',
   `k-select--${props.size}`,
-  `k-select--${props.variant}`,
+  `k-select--${resolvedVariant.value}`,
   {
     [`k-select--${effectiveStatus.value}`]: effectiveStatus.value,
     'is-disabled': props.disabled,
@@ -1282,10 +1284,19 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   --k-select-hover-border-color: transparent;
   --k-select-focus-border-color: transparent;
 }
+.k-select--underlined {
+  --k-select-bg: transparent;
+  --k-select-radius: 0;
+}
+.k-select--underlined .k-select__control {
+  border-width: 0 0 var(--k-line-width);
+}
 .k-select--filled.is-open .k-select__control,
 .k-select--borderless.is-open .k-select__control,
+.k-select--underlined.is-open .k-select__control,
 .k-select--filled .k-select__control:focus-visible,
-.k-select--borderless .k-select__control:focus-visible {
+.k-select--borderless .k-select__control:focus-visible,
+.k-select--underlined .k-select__control:focus-visible {
   box-shadow: none;
 }
 .k-select.is-disabled {

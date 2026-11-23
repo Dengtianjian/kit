@@ -4,6 +4,7 @@
     class="k-input-tags"
     :class="[
       `k-input-tags--${size}`,
+      `k-input-tags--${resolvedVariant}`,
       {
         'is-focused': focused,
         'is-disabled': disabled,
@@ -84,8 +85,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, inject } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
+import { FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 
 defineOptions({ name: 'KInputTags' });
 
@@ -95,6 +98,7 @@ export type KInputTagsPart = 'root' | 'prefix' | 'tags' | 'tag' | 'tagText' | 'c
 interface KInputTagsProps {
   placeholder?: string;
   size?: 'sm' | 'md' | 'lg';
+  variant?: KFormVariant;
   disabled?: boolean;
   readonly?: boolean;
   max?: number;
@@ -128,6 +132,9 @@ const props = withDefaults(defineProps<KInputTagsProps>(), {
   classNames: undefined,
   styles: undefined,
 });
+
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 
 const value = defineModel<string[]>({ default: () => [] });
 const emit = defineEmits<{
@@ -276,6 +283,31 @@ defineSlots<{
 }
 .k-input-tags.is-warning {
   border-color: var(--k-color-warning);
+}
+.k-input-tags--filled {
+  background: var(--k-color-fill-tertiary);
+  border-color: transparent;
+}
+.k-input-tags--borderless {
+  background: transparent;
+  border-color: transparent;
+}
+.k-input-tags--underlined {
+  background: transparent;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+.k-input-tags--filled:hover:not(.is-disabled),
+.k-input-tags--borderless:hover:not(.is-disabled) {
+  border-color: transparent;
+}
+.k-input-tags--filled.is-focused,
+.k-input-tags--borderless.is-focused {
+  border-color: transparent;
+  box-shadow: none;
+}
+.k-input-tags--underlined.is-focused {
+  box-shadow: none;
 }
 .k-input-tags.is-disabled,
 .k-input-tags.is-readonly {

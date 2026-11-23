@@ -10,6 +10,7 @@
     class="k-mentions"
     :class="[
       `k-mentions--${size}`,
+      `k-mentions--${resolvedVariant}`,
       {
         'is-disabled': disabled,
         'is-open': open,
@@ -82,7 +83,8 @@ import type { CSSProperties, VNodeChild } from 'vue';
 import { useOverlayPosition, usePopupDismiss, usePopupHost } from '../../composables/usePopup';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
-import { FORM_ITEM_KEY } from '../Form/context';
+import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import type { KSize } from '../../utils/size';
 
 defineOptions({ name: 'KMentions' });
@@ -108,6 +110,7 @@ export interface KMentionsRenderScope {
   readonly: boolean;
   size: KMentionsSize;
   status: KMentionsStatus | undefined;
+  variant: 'outlined' | 'filled' | 'borderless' | 'underlined';
   rootAttrs: Record<string, unknown>;
   textareaAttrs: Record<string, unknown>;
   textareaOn: KOnPack;
@@ -128,6 +131,7 @@ interface KMentionsProps {
   readonly?: boolean;
   size?: KMentionsSize;
   status?: KMentionsStatus;
+  variant?: KFormVariant;
   maxlength?: number;
   notFoundContent?: string;
   filter?: (pattern: string, option: KMentionsOption) => boolean;
@@ -159,6 +163,8 @@ const emit = defineEmits<{
 
 const model = defineModel<string>({ default: '' });
 const formItem = inject(FORM_ITEM_KEY, null);
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
 const slots = useSlots();
 const uid = useId();
 const rootEl = ref<HTMLElement | null>(null);
@@ -448,6 +454,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KMent
     readonly: props.readonly,
     size: props.size,
     status: effectiveStatus.value,
+    variant: resolvedVariant.value,
     rootAttrs,
     textareaAttrs: textareaAttrs.value,
     textareaOn,
@@ -526,6 +533,30 @@ onBeforeUnmount(() => {
 }
 .k-mentions--error .k-mentions__textarea { border-color: var(--k-color-error); }
 .k-mentions--warning .k-mentions__textarea { border-color: var(--k-color-warning); }
+.k-mentions--filled {
+  --k-mentions-bg: var(--k-color-fill-tertiary);
+  --k-mentions-border: transparent;
+}
+.k-mentions--borderless {
+  --k-mentions-bg: transparent;
+  --k-mentions-border: transparent;
+}
+.k-mentions--underlined {
+  --k-mentions-bg: transparent;
+}
+.k-mentions--underlined .k-mentions__textarea {
+  border-width: 0 0 var(--k-line-width);
+  border-radius: 0;
+}
+.k-mentions--filled .k-mentions__textarea:focus,
+.k-mentions--borderless .k-mentions__textarea:focus,
+.k-mentions--underlined .k-mentions__textarea:focus {
+  box-shadow: none;
+}
+.k-mentions--filled .k-mentions__textarea:hover,
+.k-mentions--borderless .k-mentions__textarea:hover {
+  border-color: transparent;
+}
 .k-mentions--sm .k-mentions__textarea { padding: 4px var(--k-size-xs); }
 .k-mentions--lg .k-mentions__textarea { padding: var(--k-size-sm) var(--k-size); }
 

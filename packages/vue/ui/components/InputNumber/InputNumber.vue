@@ -72,8 +72,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useSlots, watch, inject } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
+import { FORM_KEY } from '../Form/context';
+import type { KFormVariant } from '../Form/context';
 import KInput from '../Input/Input.vue';
 import KRollingText from '../RollingText/RollingText.vue';
 import { useCustomRender } from '../../composables/useCustomRender';
@@ -131,7 +133,7 @@ export interface KInputNumberRenderScope {
 interface KInputNumberProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
   status?: NumberStatus;
-  variant?: 'outlined' | 'filled' | 'borderless' | 'underlined';
+  variant?: KFormVariant;
   min?: number;
   max?: number;
   /** 步进，默认 1；precision 缺省跟随 step 小数位 */
@@ -158,7 +160,6 @@ interface KInputNumberProps {
 const props = withDefaults(defineProps<KInputNumberProps>(), {
   placeholder: '请输入数值',
   size: 'md',
-  variant: 'outlined',
   step: 1,
   controls: true,
   animated: false,
@@ -271,6 +272,9 @@ function focus() {
 const showStep = computed(() => props.controls && !props.disabled && !props.readonly);
 
 /* 步进滚动动画：动画层与 KRollingText 常驻（隐藏），步进时显形，数字轨道的 transition 自然滚动 */
+const form = inject(FORM_KEY, null);
+const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
+
 const ROLL_DURATION = 350;
 const rootRef = ref<HTMLElement | null>(null);
 const rolling = ref(false);
@@ -335,7 +339,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
   () => props.render,
   () => ({
     size: props.size,
-    variant: props.variant,
+    variant: resolvedVariant.value,
     status: props.status,
     min: props.min,
     max: props.max,

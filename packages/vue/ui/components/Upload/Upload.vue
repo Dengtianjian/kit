@@ -1811,6 +1811,7 @@ defineExpose({ openSelect, addFiles, upload, remove, retry, abort, preview, reor
 .k-upload__progress i {
   display: block;
   height: 100%;
+  border-radius: inherit;
   background-color: var(--k-upload-progress-color);
   transition: width var(--k-motion-duration-fast) linear;
 }

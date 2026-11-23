@@ -17,7 +17,7 @@
       v-if="openState"
       v-bind="rootAttrs"
       class="k-modal"
-      :class="[`k-modal--${size}`, classNames?.root]"
+      :class="[`k-modal--${size}`, { 'is-closing': closing }, classNames?.root]"
       :style="styles?.root"
     >
       <div v-if="mask" v-bind="maskAttrs" class="k-modal__mask" :class="classNames?.mask" :style="styles?.mask" />
@@ -154,6 +154,8 @@ export interface KModalRenderScope {
   triggerOn: Record<string, (e: Event) => void>;
   requestOpen: () => void;
   requestClose: (e: MouseEvent | KeyboardEvent) => void;
+  /** beforeClose 异步守卫执行中（自绘可据此显示保存中/禁用关闭钮） */
+  closing: boolean;
   /** 自绘退场动画结束后调用：复位 zoom 态 + 发 afterClose */
   onAfterLeave: () => void;
   slots: ReturnType<typeof useSlots>;
@@ -178,6 +180,8 @@ interface KModalProps {
   /** Esc 关闭 */
   keyboard?: boolean;
   closable?: boolean;
+  /** 关闭前异步守卫：返回 false 或抛错则保持打开；期间 closing=true，重复关闭被忽略 */
+  beforeClose?: (e: MouseEvent | KeyboardEvent) => boolean | Promise<boolean>;
   /** 头部拖拽移动弹窗（naive draggable 同款） */
   draggable?: boolean;
   /** 动画原点覆盖（拍板：显式传 > 最近 pointerdown 自动记录 > 中心缩放） */
@@ -214,6 +218,7 @@ const emit = defineEmits<{
 const appCtx = useKApp();
 const config = useKConfig();
 const innerOpen = ref(false);
+const closing = ref(false);
 // Vue 对 Boolean prop 做 absent→false 强转，`props.open !== undefined` 判受控恒真；改查原始 vnode props
 const instance = getCurrentInstance()!;
 const controlled = computed(() => 'open' in (instance.vnode.props ?? {}));
@@ -286,7 +291,19 @@ const dialogStyle = computed(() => ({
   ...zoomOrigin.value,
 }));
 
-function requestClose(e: MouseEvent | KeyboardEvent) {
+async function requestClose(e: MouseEvent | KeyboardEvent) {
+  if (closing.value) return;
+  if (props.beforeClose) {
+    closing.value = true;
+    try {
+      const allowed = await props.beforeClose(e);
+      if (!allowed) return;
+    } catch {
+      return;
+    } finally {
+      closing.value = false;
+    }
+  }
   if (!controlled.value) innerOpen.value = false;
   emit('update:open', false);
   emit('close', e);
@@ -421,6 +438,7 @@ const dialogAttrs = computed(() => ({
   'data-part': 'dialog',
   role: 'dialog',
   'aria-modal': 'true',
+  'aria-busy': closing.value || undefined,
   ...(props.title || slots.title ? { 'aria-labelledby': titleId } : {}),
   tabindex: '-1',
   style: dialogStyle.value,
@@ -456,10 +474,16 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KModa
     triggerOn,
     requestOpen,
     requestClose,
+    closing: closing.value,
     onAfterLeave,
     slots,
   }),
 );
+
+defineExpose({
+  open: () => requestOpen(),
+  close: (e?: MouseEvent | KeyboardEvent) => requestClose(e ?? new MouseEvent('click')),
+});
 
 defineSlots<{
   trigger?(): VNodeChild;

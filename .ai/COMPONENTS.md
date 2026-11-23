@@ -59,7 +59,6 @@
 | ✓ | `KBorderBeam` | BorderBeam | Ant Design；P8 mask 光束 |
 | ✓ | `KMarquee` | Marquee | Nuxt UI；P8 无缝循环 + reduced-motion |
 | ✓ | `KUser` | User | Nuxt UI；P8 Avatar 组合 + 状态角标 |
-| ✓ | `KBanner` | Banner | Nuxt UI；P8 四语义 + 操作区 |
 | ✓ | `KKbd` | Kbd | Nuxt UI；P8 组合键 + 平台映射 |
 | ✓ | `KChart` | Chart | Nuxt UI；P7 零依赖 SVG + `#chart` 插槽 |
 | ✓ | `KFloatButton` | FloatButton | Ant Design、Ant Design Mobile；P8 四角 + 菜单 |
