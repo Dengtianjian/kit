@@ -65,7 +65,8 @@
             ref="inputEl"
             v-bind="inputAttrs"
             class="k-select__input"
-            :style="{ width: `${Math.max(1, pattern.length)}ch` }"
+            :class="{ 'is-empty': !pattern }"
+            :style="pattern ? { width: `${Math.max(1, pattern.length)}ch` } : undefined"
             :value="pattern"
             :placeholder="hasValue ? '' : placeholder"
             :disabled="disabled"
@@ -119,6 +120,7 @@
           <slot name="header" />
         </div>
         <span
+          ref="listEl"
           v-bind="listAttrs"
           class="k-select__list-inner"
           v-on="listOn"
@@ -131,36 +133,85 @@
           >
             <slot name="empty" :pattern="pattern">{{ pattern ? '无匹配' : '暂无数据' }}</slot>
           </span>
-          <span v-for="(g, gi) in renderGroups" :key="gi" role="group" :aria-label="g.label ?? undefined">
-            <span
-              v-if="g.label"
-              class="k-select__group"
-              :class="classNames?.group"
-              :style="styles?.group"
-              role="presentation"
-            >{{ g.label }}</span>
-            <span
-              v-for="o in g.children"
-              :key="String(o.value)"
-              v-bind="optionAttrs(o)"
-              class="k-select__option"
-              :class="[{ 'is-selected': selectedValues.includes(o.value), 'is-disabled': o.disabled }, classNames?.option]"
-              :style="styles?.option"
-              v-on="optionOn(o)"
-            >
-              <slot
-                name="option"
-                :option="o"
-                :selected="selectedValues.includes(o.value)"
-                :active="menuOptions.indexOf(o) === activeIndex"
+          <template v-else-if="virtualActive">
+            <span class="k-select__virtual" :style="{ height: `${virtualLayout.total}px` }">
+              <span
+                v-for="item in virtualWindow"
+                :key="item.key"
+                class="k-select__vrow"
+                :class="{ 'is-group-child': item.inGroup }"
+                :data-vrow-index="item.index"
+                :style="{ transform: `translateY(${item.top}px)` }"
               >
-                <span class="k-select__option-label">{{ o.label }}</span>
-                <span v-if="multiple && selectedValues.includes(o.value)" class="k-select__option-check" aria-hidden="true">
-                  <svg viewBox="0 0 10 8" width="0.9em" height="0.72em" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.2l2.6 2.6L9 1.4" /></svg>
+                <span
+                  v-if="item.type === 'group'"
+                  class="k-select__group"
+                  :class="classNames?.group"
+                  :style="styles?.group"
+                  role="presentation"
+                >{{ item.label }}</span>
+                <span
+                  v-else
+                  v-bind="optionAttrs(item.option)"
+                  class="k-select__option"
+                  :class="[{ 'is-selected': selectedValues.includes(item.option.value), 'is-disabled': item.option.disabled }, classNames?.option]"
+                  :style="styles?.option"
+                  v-on="optionOn(item.option)"
+                >
+                  <slot
+                    name="option"
+                    :option="item.option"
+                    :selected="selectedValues.includes(item.option.value)"
+                    :active="menuOptions.indexOf(item.option) === activeIndex"
+                  >
+                    <span class="k-select__option-label">{{ item.option.label }}</span>
+                    <span v-if="multiple && selectedValues.includes(item.option.value)" class="k-select__option-check" aria-hidden="true">
+                      <svg viewBox="0 0 10 8" width="0.9em" height="0.72em" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.2l2.6 2.6L9 1.4" /></svg>
+                    </span>
+                  </slot>
                 </span>
-              </slot>
+              </span>
             </span>
-          </span>
+          </template>
+          <template v-else>
+            <span
+              v-for="(g, gi) in renderGroups"
+              :key="gi"
+              class="k-select__group-wrap"
+              :class="{ 'has-label': g.label }"
+              role="group"
+              :aria-label="g.label ?? undefined"
+            >
+              <span
+                v-if="g.label"
+                class="k-select__group"
+                :class="classNames?.group"
+                :style="styles?.group"
+                role="presentation"
+              >{{ g.label }}</span>
+              <span
+                v-for="o in g.children"
+                :key="String(o.value)"
+                v-bind="optionAttrs(o)"
+                class="k-select__option"
+                :class="[{ 'is-selected': selectedValues.includes(o.value), 'is-disabled': o.disabled }, classNames?.option]"
+                :style="styles?.option"
+                v-on="optionOn(o)"
+              >
+                <slot
+                  name="option"
+                  :option="o"
+                  :selected="selectedValues.includes(o.value)"
+                  :active="menuOptions.indexOf(o) === activeIndex"
+                >
+                  <span class="k-select__option-label">{{ o.label }}</span>
+                  <span v-if="multiple && selectedValues.includes(o.value)" class="k-select__option-check" aria-hidden="true">
+                    <svg viewBox="0 0 10 8" width="0.9em" height="0.72em" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.2l2.6 2.6L9 1.4" /></svg>
+                  </span>
+                </slot>
+              </span>
+            </span>
+          </template>
         </span>
         <div v-if="$slots.footer" class="k-select__footer" :class="classNames?.footer" :style="styles?.footer">
           <slot name="footer" />
@@ -180,6 +231,7 @@ import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn, KOnPack } from '../../composables/useCustomRender';
 import { FORM_ITEM_KEY } from '../Form/context';
 import KTooltip from '../Tooltip/Tooltip.vue';
+import { buildVirtualOffsets, getVariableVirtualRange } from '../../utils/virtual';
 
 defineOptions({ name: 'KSelect', inheritAttrs: false });
 
@@ -201,6 +253,8 @@ export interface KSelectRenderScope {
   multiple: boolean;
   disabled: boolean;
   filterable: boolean;
+  /** 虚拟滚动开关原值（自绘需自行实现窗口化与行高测量） */
+  virtual: boolean;
   size: 'xs' | 'sm' | 'md' | 'lg';
   placeholder: string;
   pattern: string;
@@ -224,6 +278,8 @@ export interface KSelectRenderScope {
   contentEl: Ref<HTMLElement | null>;
   inputEl: Ref<HTMLInputElement | null>;
   popupEl: Ref<HTMLElement | null>;
+  /** 列表滚动容器（虚拟滚动 / 到顶到底状态的测量落点） */
+  listEl: Ref<HTMLElement | null>;
   teleportTarget: HTMLElement | string;
   popupStyle: CSSProperties;
   /** 触发器实测宽（默认视觉贴宽用）；headless 自绘弹层可自选绑定或忽略 */
@@ -287,6 +343,8 @@ interface KSelectProps {
   maxTagCount?: number | 'responsive';
   /** 菜单中隐藏已选中项 */
   hideSelected?: boolean;
+  /** 选择列表虚拟滚动：只渲染可视窗口内的行（分组标题参与定高，行高实测修正） */
+  virtual?: boolean;
   id?: string;
   /** 自定义渲染闭包（#render 插槽优先）；提供时整件视觉输出被替换（含 Teleport/Transition） */
   render?: KRenderFn<KSelectRenderScope>;
@@ -307,6 +365,10 @@ const emit = defineEmits<{
   blur: [e: FocusEvent];
   search: [pattern: string];
   scroll: [e: Event];
+  /** 滚动到列表顶部（进入顶部状态时触发一次） */
+  reachTop: [];
+  /** 滚动到列表底部（进入底部状态时触发一次） */
+  reachBottom: [];
 }>();
 
 const model = defineModel<SelectValue>({ default: undefined });
@@ -322,6 +384,7 @@ const controlEl = ref<HTMLElement | null>(null);
 const contentEl = ref<HTMLElement | null>(null);
 const inputEl = ref<HTMLInputElement | null>(null);
 const popupEl = ref<HTMLElement | null>(null);
+const listEl = ref<HTMLElement | null>(null);
 const open = ref(false);
 const activeIndex = ref(-1);
 const pattern = ref('');
@@ -384,6 +447,112 @@ const renderGroups = computed<{ label: string | null; children: KSelectOption[] 
   return groups;
 });
 const activeOption = computed(() => menuOptions.value[activeIndex.value] ?? null);
+
+/* ---------- 虚拟滚动：分组标题 + 选项拍平成行，行高先估算、渲染后实测修正 ---------- */
+interface KSelectRow {
+  type: 'group' | 'option';
+  label?: string;
+  option?: KSelectOption;
+  inGroup: boolean;
+  key: string;
+}
+const OPTION_ESTIMATE: Record<string, number> = { xs: 28, sm: 28, md: 32, lg: 36 };
+const GROUP_ESTIMATE = 26;
+
+const flatRows = computed<KSelectRow[]>(() => {
+  const rows: KSelectRow[] = [];
+  renderGroups.value.forEach((g, gi) => {
+    if (g.label) rows.push({ type: 'group', label: g.label, inGroup: false, key: `g-${gi}` });
+    for (const o of g.children) {
+      rows.push({ type: 'option', option: o, inGroup: Boolean(g.label), key: `o-${String(o.value)}` });
+    }
+  });
+  return rows;
+});
+const virtualActive = computed(() => Boolean(props.virtual) && flatRows.value.length > 0);
+const virtualHeights = ref<Record<number, number>>({});
+const virtualScrollTop = ref(0);
+const virtualViewport = ref(0);
+
+const virtualRowHeights = computed(() => {
+  const rows = flatRows.value;
+  const estimate = OPTION_ESTIMATE[props.size] ?? 32;
+  const heights = new Array<number>(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    heights[i] = virtualHeights.value[i] ?? (rows[i].type === 'group' ? GROUP_ESTIMATE : estimate);
+  }
+  return heights;
+});
+const virtualLayout = computed(() =>
+  buildVirtualOffsets(virtualRowHeights.value, flatRows.value.length, 1),
+);
+const virtualRange = computed(() =>
+  getVariableVirtualRange(
+    virtualScrollTop.value,
+    virtualViewport.value || 256,
+    virtualLayout.value.offsets,
+    4,
+  ),
+);
+const virtualWindow = computed(() => {
+  if (!virtualActive.value) return [];
+  const start = virtualRange.value.start;
+  return flatRows.value.slice(start, virtualRange.value.end).map((row, i) => ({
+    ...row,
+    index: start + i,
+    top: virtualLayout.value.offsets[start + i] ?? 0,
+  }));
+});
+
+async function measureVirtualRows() {
+  const el = listEl.value;
+  if (!el) return;
+  const nodes = el.querySelectorAll<HTMLElement>('[data-vrow-index]');
+  if (!nodes.length) return;
+  let changed = false;
+  const next = { ...virtualHeights.value };
+  nodes.forEach((node) => {
+    const index = Number(node.dataset.vrowIndex);
+    const height = node.offsetHeight;
+    if (height > 0 && next[index] !== height) {
+      next[index] = height;
+      changed = true;
+    }
+  });
+  if (changed) virtualHeights.value = next;
+}
+
+const atTop = ref(true);
+const atBottom = ref(false);
+/** 同步滚动位置 / 视口高，并在进入顶部或底部状态时抛对应事件（打开时静默初始化） */
+function updateListState(emitEdges = true) {
+  const el = listEl.value;
+  if (!el) return;
+  virtualScrollTop.value = el.scrollTop;
+  virtualViewport.value = el.clientHeight;
+  const top = el.scrollTop <= 0;
+  const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+  if (emitEdges) {
+    if (top && !atTop.value) emit('reachTop');
+    if (bottom && !atBottom.value) emit('reachBottom');
+  }
+  atTop.value = top;
+  atBottom.value = bottom;
+}
+
+/** 键盘高亮行可能在可视窗口外：按虚拟偏移直接滚列表，不依赖该行已渲染 */
+function scrollActiveIntoView() {
+  const index = activeIndex.value;
+  const el = listEl.value;
+  if (!virtualActive.value || index < 0 || !el) return;
+  const top = virtualLayout.value.offsets[index] ?? 0;
+  const height = virtualRowHeights.value[index] ?? 32;
+  if (top < el.scrollTop) el.scrollTop = top;
+  else if (top + height > el.scrollTop + el.clientHeight) {
+    el.scrollTop = top + height - el.clientHeight;
+  }
+  updateListState(false);
+}
 
 const rootClasses = computed(() => [
   'k-select',
@@ -463,10 +632,19 @@ watch(open, async (v) => {
     await nextTick();
     if (props.filterable) inputEl.value?.focus();
     measureTags();
+    updateListState(false);
+    if (virtualActive.value) {
+      virtualScrollTop.value = listEl.value?.scrollTop ?? 0;
+      await nextTick();
+      scrollActiveIntoView();
+      measureVirtualRows();
+    }
   } else {
     document.removeEventListener('pointerdown', onDocPointerdown, true);
     window.removeEventListener('resize', syncWidth);
     pattern.value = '';
+    atTop.value = true;
+    atBottom.value = false;
   }
 });
 onBeforeUnmount(() => {
@@ -624,11 +802,16 @@ function moveActive(dir: 1 | -1) {
     if (!menuOptions.value[i].disabled) break;
   }
   activeIndex.value = i;
-  nextTick(() =>
+  nextTick(() => {
+    if (virtualActive.value) {
+      scrollActiveIntoView();
+      nextTick(measureVirtualRows);
+      return;
+    }
     popupEl.value
       ?.querySelector('[data-active="true"]')
-      ?.scrollIntoView({ block: 'nearest' }),
-  );
+      ?.scrollIntoView({ block: 'nearest' });
+  });
 }
 function onKeydown(e: KeyboardEvent) {
   if (props.disabled || e.isComposing) return;
@@ -670,9 +853,18 @@ function onKeydown(e: KeyboardEvent) {
 }
 watch(pattern, () => {
   activeIndex.value = firstEnabledIndex();
+  nextTick(() => {
+    if (!listEl.value) return;
+    listEl.value.scrollTop = 0;
+    updateListState(false);
+  });
 });
 watch(menuOptions, (list) => {
   if (activeIndex.value >= list.length) activeIndex.value = firstEnabledIndex();
+});
+/* 选项集合变化：缓存行高按旧下标失效，重新实测 */
+watch(flatRows, () => {
+  virtualHeights.value = {};
 });
 
 /* ---------- 出口容器契约（popupContainer + scopeClass + scheme 随节点走） ---------- */
@@ -730,7 +922,13 @@ const inputOn: KOnPack = {
   focus: (e) => emit('focus', e as FocusEvent),
   blur: (e) => emit('blur', e as FocusEvent),
 };
-const listOn: KOnPack = { scroll: (e) => emit('scroll', e) };
+const listOn: KOnPack = {
+  scroll: (e) => {
+    emit('scroll', e as Event);
+    updateListState();
+    if (virtualActive.value) nextTick(measureVirtualRows);
+  },
+};
 const optionAttrs = (o: KSelectOption) => {
   const i = menuOptions.value.indexOf(o);
   return {
@@ -784,6 +982,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KSele
     multiple: multiple.value,
     disabled: props.disabled,
     filterable: props.filterable,
+    virtual: Boolean(props.virtual),
     size: props.size,
     placeholder: props.placeholder,
     pattern: pattern.value,
@@ -807,6 +1006,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KSele
     contentEl,
     inputEl,
     popupEl,
+    listEl,
     teleportTarget: teleportTarget.value,
     popupStyle: popupStyle.value,
     popupWidth: popupWidth.value,
@@ -968,6 +1168,12 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
 }
 .k-select__input::placeholder {
   color: var(--k-select-placeholder-color);
+}
+/* 空输入态撑满剩余宽度：多选触发器里输入框宽度按字符数收缩会裁掉 placeholder */
+.k-select__input.is-empty {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 4px;
 }
 
 .k-select__tag {
@@ -1147,6 +1353,21 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   padding: var(--k-size-xxs) var(--k-popup-item-padding-x);
   font-size: var(--k-font-size-sm);
   color: var(--k-color-text-tertiary);
+}
+/* 分组子项缩进一级；散选项无组标题不缩进 */
+.k-select__group-wrap.has-label > .k-select__option,
+.k-select__vrow.is-group-child > .k-select__option {
+  padding-inline-start: calc(var(--k-popup-item-padding-x) + var(--k-size-sm));
+}
+/* 虚拟滚动：容器撑总高，窗口内行绝对定位（translateY 由行高前缀和算出） */
+.k-select__virtual {
+  position: relative;
+  display: block;
+}
+.k-select__vrow {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
 }
 /* 选项行高走紧凑弹层档（尺寸变量由 JS 随弹层注入，Teleport 不丢档） */
 .k-select__option {
