@@ -262,6 +262,12 @@ export type { KLayoutFooterRenderScope } from "./components/Layout/Footer.vue";
 export type { KTitleRenderScope } from "./components/Typography/Title.vue";
 export type { KTextRenderScope } from "./components/Typography/Text.vue";
 export type { KParagraphRenderScope } from "./components/Typography/Paragraph.vue";
+export type {
+  KTypographyCopyable,
+  KTypographyCopyableConfig,
+  KTypographyEllipsis,
+  KTypographyEllipsisConfig,
+} from "./components/Typography/useTypographyExtras";
 export type { KIconRenderScope } from "./components/Icon/Icon.vue";
 export type { KButtonGroupRenderScope } from "./components/Button/ButtonGroup.vue";
 export type { KButtonRenderScope, KButtonGradient, KButtonGradientPreset, KButtonGradientValue } from "./components/Button/Button.vue";

@@ -1,0 +1,132 @@
+.k-typography-content {
+  min-width: 0;
+}
+
+.k-typography-content.is-ellipsis-single {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.k-typography--with-actions > .k-typography-content.is-ellipsis-single {
+  max-width: calc(100% - 2.5em);
+}
+
+.k-typography--with-actions.k-typography--has-expand > .k-typography-content.is-ellipsis-single {
+  max-width: calc(100% - 5.5em);
+}
+
+.k-typography-content.is-ellipsis-multiline {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--k-typography-ellipsis-rows, 1);
+}
+
+.k-text.is-clickable,
+.k-paragraph.is-clickable,
+.k-title.is-clickable {
+  cursor: pointer;
+}
+
+.k-typography-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.k-typography--has-overlay {
+  position: relative;
+}
+
+.k-typography-actions.is-overlay {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--k-line-height, 1.5) * 1em);
+  margin: 0;
+  padding-inline-start: 8px;
+  background: var(--k-color-bg-container);
+}
+
+.k-typography-actions.is-overlay::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 24px;
+  background: linear-gradient(90deg, transparent, var(--k-color-bg-container));
+}
+
+.k-typography-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--k-color-text-tertiary);
+  font: inherit;
+  font-size: 0.9em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.k-typography-action:hover {
+  color: var(--k-color-primary);
+}
+
+.k-typography-copy svg {
+  width: 1em;
+  height: 1em;
+}
+
+.k-typography-copy.is-copied {
+  color: var(--k-color-success);
+}
+
+.k-typography-expand {
+  color: var(--k-color-text-tertiary);
+}
+
+.k-typography-expand__label {
+  line-height: 1;
+}
+
+.k-typography-expand__icon {
+  margin-inline-start: 2px;
+  transition: transform var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
+}
+
+.k-typography-expand__icon.is-expanded {
+  transform: rotate(180deg);
+}
+
+.k-typography--shimmer {
+  background-clip: text, text;
+  -webkit-background-clip: text, text;
+  -webkit-text-fill-color: transparent;
+  background-image:
+    linear-gradient(90deg, #0000, #fffc, #fff, #fffc, #0000),
+    linear-gradient(currentColor, currentColor);
+  background-size: 40% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation: k-typography-shimmer var(--k-typography-shimmer-duration, 1s) linear infinite;
+  animation-fill-mode: forwards;
+}
+
+@keyframes k-typography-shimmer {
+  0% { background-position: -66.6667% 100%, 0 0; }
+  100% { background-position: 400% 100%, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-typography--shimmer { animation: none; }
+}
