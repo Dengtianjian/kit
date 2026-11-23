@@ -12,12 +12,12 @@
     @click="onRootClick"
   >
     <span
-      v-if="hasAddonBefore"
+      v-if="hasBefore"
       data-part="addon-before"
       class="k-input__addon k-input__addon--before"
-      :class="classNames?.addonBefore"
-      :style="styles?.addonBefore"
-    ><slot name="addonBefore">{{ addonBefore }}</slot></span>
+      :class="classNames?.before"
+      :style="styles?.before"
+    ><slot name="before">{{ before }}</slot></span>
     <span
       v-if="slots.prefix"
       data-part="prefix"
@@ -85,12 +85,12 @@
       </span>
     </span>
     <span
-      v-if="hasAddonAfter"
+      v-if="hasAfter"
       data-part="addon-after"
       class="k-input__addon k-input__addon--after"
-      :class="classNames?.addonAfter"
-      :style="styles?.addonAfter"
-    ><slot name="addonAfter">{{ addonAfter }}</slot></span>
+      :class="classNames?.after"
+      :style="styles?.after"
+    ><slot name="after">{{ after }}</slot></span>
   </div>
 </template>
 
@@ -105,7 +105,7 @@ import type { KMaskPattern } from '../../utils/mask';
 
 defineOptions({ name: 'KInput' });
 
-type InputPart = 'root' | 'prefix' | 'input' | 'suffix' | 'addonBefore' | 'addonAfter';
+type InputPart = 'root' | 'prefix' | 'input' | 'suffix' | 'before' | 'after';
 type InputStatus = 'error' | 'warning';
 
 /** headless scope：#render 插槽 / render prop 闭包参数；绑定包 spread 到自绘节点才继承逻辑 */
@@ -133,8 +133,10 @@ export interface KInputRenderScope {
   countLength: number;
   /** showCount 且超过 maxlength */
   overCount: boolean;
-  addonBefore: string | number | undefined;
-  addonAfter: string | number | undefined;
+  /** 前置组合标签文本 */
+  before: string | number | undefined;
+  /** 后置组合标签文本 */
+  after: string | number | undefined;
   id: string | undefined;
   name: string | undefined;
   value: string;
@@ -177,10 +179,10 @@ interface KInputProps {
   maxlength?: number | string;
   /** 字数统计（配合 maxlength；无上限时仅显示当前字数） */
   showCount?: boolean;
-  /** 前置组合标签（纯文本；#addonBefore 插槽优先） */
-  addonBefore?: string | number;
-  /** 后置组合标签（纯文本；#addonAfter 插槽优先） */
-  addonAfter?: string | number;
+  /** 前置组合标签（纯文本；#before 插槽优先） */
+  before?: string | number;
+  /** 后置组合标签（纯文本；#after 插槽优先） */
+  after?: string | number;
   autofocus?: boolean;
   autocomplete?: string;
   /** 屏蔽浏览器自动填充与密码提示：密码框回落 `new-password`、其它类型回落 `off`，
@@ -271,8 +273,8 @@ const hasValue = computed(() => displayValue.value !== '' && displayValue.value 
 const showClear = computed(
   () => props.clearable && hasValue.value && !props.disabled && !props.readonly,
 );
-const hasAddonBefore = computed(() => Boolean(slots.addonBefore) || props.addonBefore != null);
-const hasAddonAfter = computed(() => Boolean(slots.addonAfter) || props.addonAfter != null);
+const hasBefore = computed(() => Boolean(slots.before) || props.before != null);
+const hasAfter = computed(() => Boolean(slots.after) || props.after != null);
 const countLength = computed(() => String(model.value ?? '').length);
 const overCount = computed(() => {
   const max = Number(props.maxlength);
@@ -484,8 +486,8 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
     showCount: props.showCount,
     countLength: countLength.value,
     overCount: overCount.value,
-    addonBefore: props.addonBefore,
-    addonAfter: props.addonAfter,
+    before: props.before,
+    after: props.after,
     id: props.id,
     name: props.name,
     value: model.value,
@@ -507,8 +509,8 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
 defineSlots<{
   prefix?(): VNodeChild;
   suffix?(): VNodeChild;
-  addonBefore?(): VNodeChild;
-  addonAfter?(): VNodeChild;
+  before?(): VNodeChild;
+  after?(): VNodeChild;
   render?(scope: KInputRenderScope): VNodeChild;
 }>();
 
@@ -538,8 +540,8 @@ defineExpose({ inputEl, focus, blur, select, activate: focus, deactivate: blur }
   --k-input-count-color: var(--k-color-text-tertiary);
   /* 前缀/输入/后缀之间的呼吸位（默认 8px，可经变量覆盖） */
   --k-input-affix-gap: var(--k-size-xs);
-  /* 组合标签（addonBefore/After）：灰底标签，分隔线跟随边框状态色 */
-  --k-input-addon-bg: var(--k-color-fill-secondary);
+  /* 组合标签（before/after）：浅灰底标签，与输入区留出呼吸间距，分隔线跟随边框状态色 */
+  --k-input-addon-bg: var(--k-gray-2);
   --k-input-addon-text-color: var(--k-color-text-secondary);
   --k-input-addon-border-color: var(--k-input-border-color);
   --k-input-addon-padding-x: 12px;
@@ -665,7 +667,7 @@ defineExpose({ inputEl, focus, blur, select, activate: focus, deactivate: blur }
   display: block;
 }
 
-/* 组合标签：贴住外壳内侧，靠负 margin 抵消 padding/gap，不额外加包裹层 */
+/* 组合标签：贴住外壳外侧边缘，靠负 margin 抵消外壳 padding；朝输入区一侧不抵消 gap，留出间距 */
 .k-input__addon {
   display: inline-flex;
   align-items: center;
@@ -681,13 +683,11 @@ defineExpose({ inputEl, focus, blur, select, activate: focus, deactivate: blur }
 }
 .k-input__addon--before {
   margin-inline-start: calc(var(--k-input-padding-x) * -1);
-  margin-inline-end: calc(var(--k-input-affix-gap) * -1);
   border-inline-end: var(--k-input-border-width) solid var(--k-input-addon-border-color);
   border-start-start-radius: calc(var(--k-input-radius) - var(--k-input-border-width));
   border-end-start-radius: calc(var(--k-input-radius) - var(--k-input-border-width));
 }
 .k-input__addon--after {
-  margin-inline-start: calc(var(--k-input-affix-gap) * -1);
   margin-inline-end: calc(var(--k-input-padding-x) * -1);
   border-inline-start: var(--k-input-border-width) solid var(--k-input-addon-border-color);
   border-start-end-radius: calc(var(--k-input-radius) - var(--k-input-border-width));
@@ -755,7 +755,6 @@ defineExpose({ inputEl, focus, blur, select, activate: focus, deactivate: blur }
   --k-input-border-color: transparent;
   --k-input-hover-border-color: transparent;
   --k-input-focus-border-color: transparent;
-  --k-input-addon-bg: var(--k-color-fill-secondary);
   --k-input-addon-border-color: var(--k-color-border);
 }
 .k-input--borderless,
