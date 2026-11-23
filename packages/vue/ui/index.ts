@@ -314,6 +314,8 @@ export type {
 } from "./components/Steps/context";
 export type {
   KTabPanePart,
+  KTabsAlign,
+  KTabsItem,
   KTabsPart,
   KTabsPlacement,
   KTabsSize,

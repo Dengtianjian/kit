@@ -7,6 +7,9 @@ import {
   defineComponent,
   h,
   nextTick,
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
   provide,
   ref,
   useId,
@@ -15,7 +18,14 @@ import {
 import type { CSSProperties, Component, PropType, VNode, VNodeChild } from 'vue';
 import KTabPane from './TabPane.vue';
 import { K_TAB_PANE_KEY } from './context';
-import type { KTabsPart, KTabsPlacement, KTabsSize, KTabsType } from './context';
+import type {
+  KTabsAlign,
+  KTabsItem,
+  KTabsPart,
+  KTabsPlacement,
+  KTabsSize,
+  KTabsType,
+} from './context';
 
 interface KTabsProps {
   /** 当前页签 key；受控时用 v-model:active */
@@ -23,16 +33,25 @@ interface KTabsProps {
   type?: KTabsType;
   placement?: KTabsPlacement;
   size?: KTabsSize;
-  /** 页签居中 */
+  /** 页签整体居中（等价于 align="center"） */
   centered?: boolean;
+  /** 页签在导航内的水平位置 */
+  align?: KTabsAlign;
   /** 页签等分铺满 */
   stretch?: boolean;
+  /** 不用 KTabPane 时直接传数据 */
+  items?: KTabsItem[];
+  /** 导航尾部“新增页签”按钮，点击只触发 add */
+  addable?: boolean;
+  /** 页签溢出时显示左右辅助滚动按钮 */
+  scrollButtons?: boolean;
   classNames?: Partial<Record<KTabsPart, string>>;
   styles?: Partial<Record<KTabsPart, CSSProperties>>;
 }
 
 interface TabMeta {
-  node: VNode;
+  node?: VNode;
+  item?: KTabsItem;
   key: string | number;
   label: VNodeChild;
   icon: Component | undefined;
@@ -71,6 +90,22 @@ function findEnabled(panes: TabMeta[], from: number, dir: 1 | -1): number {
   return -1;
 }
 
+const svgIcon = (paths: string[], width = 1.6) =>
+  h(
+    'svg',
+    {
+      viewBox: '0 0 16 16',
+      width: '1em',
+      height: '1em',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': width,
+      'stroke-linecap': 'round',
+      'aria-hidden': 'true',
+    },
+    paths.map(d => h('path', { d })),
+  );
+
 const PaneHost = defineComponent({
   name: 'KTabPaneHost',
   props: {
@@ -97,7 +132,11 @@ export default defineComponent({
     placement: { type: String as PropType<KTabsPlacement>, default: 'top' },
     size: { type: String as PropType<KTabsSize>, default: 'md' },
     centered: { type: Boolean, default: false },
+    align: { type: String as PropType<KTabsAlign>, default: 'left' },
     stretch: { type: Boolean, default: false },
+    items: { type: Array as PropType<KTabsItem[]>, default: undefined },
+    addable: { type: Boolean, default: false },
+    scrollButtons: { type: Boolean, default: true },
     classNames: { type: Object as PropType<KTabsProps['classNames']>, default: undefined },
     styles: { type: Object as PropType<KTabsProps['styles']>, default: undefined },
   },
@@ -105,24 +144,139 @@ export default defineComponent({
     'update:active': (_key: string | number) => true,
     change: (_key: string | number) => true,
     close: (_key: string | number, _index: number) => true,
+    add: () => true,
   },
   setup(props, { emit }) {
     const slots = useSlots();
     const uid = useId();
     const innerActive = ref<string | number | undefined>(undefined);
-    const tabEls: (HTMLElement | null)[] = [];
+    const triggerEls: (HTMLElement | null)[] = [];
+    let activeItemEl: HTMLElement | null = null;
+    let currentKey: string | number | undefined;
+    let lastActiveKey: string | number | undefined;
+
+    const listEl = ref<HTMLElement | null>(null);
+    const scrollerEl = ref<HTMLElement | null>(null);
+    const inkStyle = ref<CSSProperties | null>(null);
+    const inkReady = ref(false);
+    const canScroll = ref(false);
+    const atStart = ref(true);
+    const atEnd = ref(true);
 
     const activeValue = computed(() => props.active ?? innerActive.value);
+    const horizontal = computed(() => props.placement === 'top' || props.placement === 'bottom');
+    const alignValue = computed<KTabsAlign>(() => (props.centered ? 'center' : props.align));
+    const showScrollButtons = computed(() => props.scrollButtons && canScroll.value);
+
+    let rafId: number | undefined;
+    const raf =
+      typeof requestAnimationFrame === 'function'
+        ? (cb: () => void) => requestAnimationFrame(cb)
+        : (cb: () => void) => window.setTimeout(cb, 16);
+    const cancelRaf = (id: number) =>
+      typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : window.clearTimeout(id);
+
+    function scrollAxis(el: HTMLElement) {
+      return horizontal.value
+        ? { size: el.scrollWidth, view: el.clientWidth, pos: el.scrollLeft }
+        : { size: el.scrollHeight, view: el.clientHeight, pos: el.scrollTop };
+    }
+
+    function measureScroll() {
+      const el = scrollerEl.value;
+      if (!el) {
+        canScroll.value = false;
+        return;
+      }
+      const { size, view, pos } = scrollAxis(el);
+      canScroll.value = size - view > 1;
+      atStart.value = pos <= 1;
+      atEnd.value = pos + view >= size - 1;
+    }
+
+    function setInkStyle(next: CSSProperties | null) {
+      const prev = inkStyle.value;
+      if (prev === null || next === null) {
+        if (prev !== next) inkStyle.value = next;
+        return;
+      }
+      const changed = (['insetInlineStart', 'width', 'top', 'height'] as const).some(
+        key => prev[key] !== next[key],
+      );
+      if (changed) inkStyle.value = next;
+    }
+
+    function measureInk() {
+      const tab = activeItemEl;
+      if (props.type === 'card' || !tab || !tab.isConnected) {
+        setInkStyle(null);
+        return;
+      }
+      setInkStyle(
+        horizontal.value
+          ? { insetInlineStart: `${tab.offsetLeft}px`, width: `${tab.offsetWidth}px` }
+          : { top: `${tab.offsetTop}px`, height: `${tab.offsetHeight}px` },
+      );
+      if (!inkReady.value) {
+        raf(() => {
+          inkReady.value = true;
+        });
+      }
+    }
+
+    function measureAll() {
+      measureScroll();
+      measureInk();
+    }
+
+    function scheduleMeasure() {
+      if (rafId !== undefined) return;
+      rafId = raf(() => {
+        rafId = undefined;
+        measureAll();
+      });
+    }
+
+    function ensureActiveVisible() {
+      const el = scrollerEl.value;
+      const tab = activeItemEl;
+      if (!el || !tab || !canScroll.value) return;
+      const horizontalAxis = horizontal.value;
+      const start = horizontalAxis ? tab.offsetLeft : tab.offsetTop;
+      const end = start + (horizontalAxis ? tab.offsetWidth : tab.offsetHeight);
+      const pos = horizontalAxis ? el.scrollLeft : el.scrollTop;
+      const view = horizontalAxis ? el.clientWidth : el.clientHeight;
+      if (start < pos) {
+        if (horizontalAxis) el.scrollTo({ left: Math.max(0, start - 8), behavior: 'smooth' });
+        else el.scrollTo({ top: Math.max(0, start - 8), behavior: 'smooth' });
+      } else if (end > pos + view) {
+        if (horizontalAxis) el.scrollTo({ left: end - view + 8, behavior: 'smooth' });
+        else el.scrollTo({ top: end - view + 8, behavior: 'smooth' });
+      }
+    }
+
+    function scrollStep(dir: 1 | -1) {
+      const el = scrollerEl.value;
+      if (!el) return;
+      const horizontalAxis = horizontal.value;
+      const step = Math.max(120, (horizontalAxis ? el.clientWidth : el.clientHeight) * 0.7);
+      if (horizontalAxis) el.scrollBy({ left: dir * step, behavior: 'smooth' });
+      else el.scrollBy({ top: dir * step, behavior: 'smooth' });
+    }
 
     function selectPane(pane: TabMeta) {
       if (pane.disabled || pane.key === activeValue.value) return;
       if (props.active === undefined) innerActive.value = pane.key;
       emit('update:active', pane.key);
       emit('change', pane.key);
+      nextTick(() => {
+        ensureActiveVisible();
+        scheduleMeasure();
+      });
     }
 
     function focusTab(index: number) {
-      nextTick(() => tabEls[index]?.focus());
+      nextTick(() => triggerEls[index]?.focus());
     }
 
     function onTabKeydown(e: KeyboardEvent, panes: TabMeta[], index: number) {
@@ -154,45 +308,84 @@ export default defineComponent({
       }
     }
 
-    const closeIcon = h(
-      'svg',
-      {
-        viewBox: '0 0 16 16',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        stroke: 'currentColor',
-        'stroke-width': 1.5,
-        'stroke-linecap': 'round',
-        'aria-hidden': 'true',
-      },
-      [h('path', { d: 'M4.5 4.5l7 7M11.5 4.5l-7 7' })],
-    );
+    const closeIcon = svgIcon(['M4.5 4.5l7 7M11.5 4.5l-7 7'], 1.5);
+    const addIcon = svgIcon(['M8 3.5v9M3.5 8h9'], 1.6);
+
+    function scrollIcon(dir: 1 | -1) {
+      if (horizontal.value) {
+        return svgIcon([dir < 0 ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5']);
+      }
+      return svgIcon([dir < 0 ? 'M3.5 10 8 5.5l4.5 4.5' : 'M3.5 6 8 10.5 12.5 6']);
+    }
+
+    let listObserver: ResizeObserver | null = null;
+    let scrollerObserver: ResizeObserver | null = null;
+
+    onMounted(() => {
+      if (typeof ResizeObserver !== 'undefined') {
+        listObserver = new ResizeObserver(() => scheduleMeasure());
+        if (listEl.value) listObserver.observe(listEl.value);
+        scrollerObserver = new ResizeObserver(() => scheduleMeasure());
+        if (scrollerEl.value) scrollerObserver.observe(scrollerEl.value);
+      }
+      measureAll();
+    });
+
+    onUpdated(() => {
+      scheduleMeasure();
+      if (currentKey !== lastActiveKey) {
+        lastActiveKey = currentKey;
+        nextTick(ensureActiveVisible);
+      }
+    });
+
+    onBeforeUnmount(() => {
+      if (rafId !== undefined) cancelRaf(rafId);
+      rafId = undefined;
+      listObserver?.disconnect();
+      listObserver = null;
+      scrollerObserver?.disconnect();
+      scrollerObserver = null;
+    });
 
     return () => {
-      const nodes = flattenTabs((slots.default?.() ?? []) as VNode[]);
-      const panes: TabMeta[] = nodes.map((node, index) => {
-        const paneProps = (node.props ?? {}) as Record<string, unknown>;
-        return {
-          node,
-          key: (node.key ?? paneProps.name ?? index) as string | number,
-          label: paneProps.label as VNodeChild,
-          icon: paneProps.icon as Component | undefined,
-          disabled: boolProp(paneProps.disabled, 'disabled'),
-          closable: boolProp(paneProps.closable, 'closable'),
-          index,
-          tabId: `${uid}-tab-${index}`,
-          paneId: `${uid}-panel-${index}`,
-        };
-      });
+      const fromItems = Array.isArray(props.items) && props.items.length > 0;
+      const metas: TabMeta[] = fromItems
+        ? props.items!.map((item, index) => ({
+            item,
+            key: (item.name ?? item.key ?? index) as string | number,
+            label: item.label,
+            icon: item.icon,
+            disabled: Boolean(item.disabled),
+            closable: Boolean(item.closable),
+            index,
+            tabId: `${uid}-tab-${index}`,
+            paneId: `${uid}-panel-${index}`,
+          }))
+        : flattenTabs((slots.default?.() ?? []) as VNode[]).map((node, index) => {
+            const paneProps = (node.props ?? {}) as Record<string, unknown>;
+            return {
+              node,
+              key: (node.key ?? paneProps.name ?? index) as string | number,
+              label: paneProps.label as VNodeChild,
+              icon: paneProps.icon as Component | undefined,
+              disabled: boolProp(paneProps.disabled, 'disabled'),
+              closable: boolProp(paneProps.closable, 'closable'),
+              index,
+              tabId: `${uid}-tab-${index}`,
+              paneId: `${uid}-panel-${index}`,
+            };
+          });
 
-      let currentKey = activeValue.value;
-      if (!panes.some(pane => pane.key === currentKey && !pane.disabled)) {
-        currentKey = panes.find(pane => !pane.disabled)?.key;
+      let key = activeValue.value;
+      if (!metas.some(pane => pane.key === key && !pane.disabled)) {
+        key = metas.find(pane => !pane.disabled)?.key;
       }
+      currentKey = key;
+      const hasPanes = !fromItems || Boolean(slots.content);
 
-      const tabNodes = panes.map((pane, index) => {
-        const isActive = pane.key === currentKey;
+      const tabNodes = metas.map((pane, index) => {
+        const isActive = pane.key === key;
         const trigger = h(
           'button',
           {
@@ -200,20 +393,20 @@ export default defineComponent({
             role: 'tab',
             id: pane.tabId,
             'aria-selected': isActive ? 'true' : 'false',
-            'aria-controls': pane.paneId,
+            'aria-controls': hasPanes ? pane.paneId : undefined,
             'aria-disabled': pane.disabled || undefined,
             tabindex: isActive ? 0 : -1,
             disabled: pane.disabled,
             class: 'k-tabs__trigger',
             ref: (el: unknown) => {
-              tabEls[index] = el as HTMLElement | null;
+              triggerEls[index] = el as HTMLElement | null;
             },
             onClick: () => {
               if (pane.disabled) return;
               selectPane(pane);
               focusTab(index);
             },
-            onKeydown: (e: KeyboardEvent) => onTabKeydown(e, panes, index),
+            onKeydown: (e: KeyboardEvent) => onTabKeydown(e, metas, index),
           },
           [
             pane.icon
@@ -249,6 +442,9 @@ export default defineComponent({
           'div',
           {
             key: pane.key,
+            ref: (el: unknown) => {
+              if (isActive && el) activeItemEl = el as HTMLElement;
+            },
             'data-part': 'tab',
             class: [
               'k-tabs__tab',
@@ -266,6 +462,120 @@ export default defineComponent({
         );
       });
 
+      const ink = props.type !== 'card'
+        ? h('span', {
+            'data-part': 'ink',
+            'aria-hidden': 'true',
+            class: ['k-tabs__ink', { 'is-ready': inkReady.value }, props.classNames?.ink],
+            style: [inkStyle.value, props.styles?.ink],
+          })
+        : null;
+
+      const addButton = props.addable
+        ? h(
+            'button',
+            {
+              type: 'button',
+              'data-part': 'add',
+              class: ['k-tabs__add', props.classNames?.add],
+              style: props.styles?.add,
+              'aria-label': '新增标签页',
+              onClick: () => emit('add'),
+            },
+            [addIcon],
+          )
+        : null;
+
+      const prefix = slots.prefix
+        ? h(
+            'div',
+            {
+              'data-part': 'prefix',
+              class: ['k-tabs__prefix', props.classNames?.prefix],
+              style: props.styles?.prefix,
+            },
+            slots.prefix(),
+          )
+        : null;
+
+      const suffix = slots.suffix
+        ? h(
+            'div',
+            {
+              'data-part': 'suffix',
+              class: ['k-tabs__suffix', props.classNames?.suffix],
+              style: props.styles?.suffix,
+            },
+            slots.suffix(),
+          )
+        : null;
+
+      const list = h(
+        'div',
+        {
+          ref: listEl,
+          'data-part': 'list',
+          class: [
+            'k-tabs__list',
+            { 'is-stretch': props.stretch },
+            props.classNames?.list,
+          ],
+          style: props.styles?.list,
+        },
+        [prefix, ...tabNodes, addButton, suffix, ink],
+      );
+
+      const scroller = h(
+        'div',
+        {
+          ref: scrollerEl,
+          'data-part': 'scroller',
+          class: [
+            'k-tabs__scroller',
+            {
+              'is-center': horizontal.value && !canScroll.value && alignValue.value === 'center',
+              'is-end': horizontal.value && !canScroll.value && alignValue.value === 'right',
+            },
+            props.classNames?.scroller,
+          ],
+          style: props.styles?.scroller,
+          onScroll: scheduleMeasure,
+        },
+        [list],
+      );
+
+      const prevButton = showScrollButtons.value
+        ? h(
+            'button',
+            {
+              type: 'button',
+              'data-part': 'scroll-button',
+              class: ['k-tabs__scroll', 'is-prev', props.classNames?.scrollButton],
+              style: props.styles?.scrollButton,
+              disabled: atStart.value,
+              'aria-label': horizontal.value ? '向左滚动标签' : '向上滚动标签',
+              onClick: () => scrollStep(-1),
+            },
+            [scrollIcon(-1)],
+          )
+        : null;
+
+      const nextButton = showScrollButtons.value
+        ? h(
+            'button',
+            {
+              type: 'button',
+              'data-part': 'scroll-button',
+              class: ['k-tabs__scroll', 'is-next', props.classNames?.scrollButton],
+              style: props.styles?.scrollButton,
+              disabled: atEnd.value,
+              'aria-label': horizontal.value ? '向右滚动标签' : '向下滚动标签',
+              onClick: () => scrollStep(1),
+            },
+            [scrollIcon(1)],
+          )
+        : null;
+
       const nav = h(
         'div',
         {
@@ -273,15 +583,13 @@ export default defineComponent({
           role: 'tablist',
           'aria-orientation':
             props.placement === 'left' || props.placement === 'right' ? 'vertical' : 'horizontal',
-          class: [
-            'k-tabs__nav',
-            { 'is-centered': props.centered, 'is-stretch': props.stretch },
-            props.classNames?.nav,
-          ],
+          class: ['k-tabs__nav', props.classNames?.nav],
           style: props.styles?.nav,
         },
         [
-          ...tabNodes,
+          prevButton,
+          scroller,
+          nextButton,
           slots.extra
             ? h(
                 'div',
@@ -292,23 +600,42 @@ export default defineComponent({
         ],
       );
 
-      const content = h(
-        'div',
-        {
-          'data-part': 'content',
-          class: ['k-tabs__content', props.classNames?.content],
-          style: props.styles?.content,
-        },
-        panes.map(pane =>
-          h(PaneHost, {
-            key: pane.key,
-            node: pane.node,
-            active: pane.key === currentKey,
-            tabId: pane.tabId,
-            paneId: pane.paneId,
-          }),
-        ),
-      );
+      let content: VNode | null = null;
+      if (metas.length && hasPanes) {
+        content = h(
+          'div',
+          {
+            'data-part': 'content',
+            class: ['k-tabs__content', props.classNames?.content],
+            style: props.styles?.content,
+          },
+          fromItems
+            ? metas.map(pane =>
+                h(
+                  'div',
+                  {
+                    key: pane.key,
+                    id: pane.paneId,
+                    role: 'tabpanel',
+                    'aria-labelledby': pane.tabId,
+                    tabindex: 0,
+                    class: 'k-tab-pane',
+                    style: pane.key === key ? undefined : { display: 'none' },
+                  },
+                  slots.content?.({ item: pane.item!, index: pane.index, active: pane.key === key }),
+                ),
+              )
+            : metas.map(pane =>
+                h(PaneHost, {
+                  key: pane.key,
+                  node: pane.node!,
+                  active: pane.key === key,
+                  tabId: pane.tabId,
+                  paneId: pane.paneId,
+                }),
+              ),
+        );
+      }
 
       return h(
         'div',
@@ -319,6 +646,7 @@ export default defineComponent({
             `k-tabs--${props.type}`,
             `k-tabs--${props.placement}`,
             `k-tabs--${props.size}`,
+            { 'is-scrollable': canScroll.value },
             props.classNames?.root,
           ],
           style: props.styles?.root,
@@ -394,16 +722,49 @@ export default defineComponent({
   width: max-content;
   min-width: 160px;
 }
-.k-tabs__nav.is-centered {
+.k-tabs__scroller {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.k-tabs__scroller::-webkit-scrollbar {
+  display: none;
+}
+.k-tabs__scroller.is-center {
   justify-content: center;
 }
-.k-tabs__nav.is-stretch {
+.k-tabs__scroller.is-end {
+  justify-content: flex-end;
+}
+.k-tabs--left .k-tabs__scroller,
+.k-tabs--right .k-tabs__scroller {
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.k-tabs__list {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: stretch;
+}
+.k-tabs--left .k-tabs__list,
+.k-tabs--right .k-tabs__list {
+  flex-direction: column;
   width: 100%;
 }
-.k-tabs__nav.is-stretch .k-tabs__tab {
+.k-tabs__list.is-stretch {
+  width: 100%;
+}
+.k-tabs__list.is-stretch .k-tabs__tab {
   flex: 1 1 0;
 }
-.k-tabs__nav.is-stretch .k-tabs__trigger {
+.k-tabs__list.is-stretch .k-tabs__trigger {
   flex: 1;
   justify-content: center;
 }
@@ -514,45 +875,152 @@ export default defineComponent({
   margin-inline-start: 0;
   padding-inline-start: 0;
 }
-
-/* line：激活项下划线 / 侧边指示线 */
-.k-tabs--line .k-tabs__tab.is-active::after {
-  position: absolute;
-  background: var(--k-color-primary);
-  content: '';
+.k-tabs__prefix,
+.k-tabs__suffix {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--k-size-xs);
 }
-.k-tabs--line.k-tabs--top .k-tabs__tab.is-active::after {
-  inset-inline: 0;
-  bottom: calc(var(--k-line-width) * -1);
-  height: calc(var(--k-line-width) * 2);
+.k-tabs__prefix {
+  padding-inline-end: var(--k-size-sm);
 }
-.k-tabs--line.k-tabs--bottom .k-tabs__tab.is-active::after {
-  inset-inline: 0;
-  top: calc(var(--k-line-width) * -1);
-  height: calc(var(--k-line-width) * 2);
+.k-tabs__suffix {
+  padding-inline-start: var(--k-size-sm);
 }
-.k-tabs--line.k-tabs--left .k-tabs__tab.is-active::after {
-  inset-block: 0;
-  inset-inline-end: calc(var(--k-line-width) * -1);
-  width: calc(var(--k-line-width) * 2);
+.k-tabs--left .k-tabs__prefix,
+.k-tabs--right .k-tabs__prefix,
+.k-tabs--left .k-tabs__suffix,
+.k-tabs--right .k-tabs__suffix {
+  padding: var(--k-size-xs) 0;
 }
-.k-tabs--line.k-tabs--right .k-tabs__tab.is-active::after {
-  inset-block: 0;
-  inset-inline-start: calc(var(--k-line-width) * -1);
-  width: calc(var(--k-line-width) * 2);
-}
-
-/* card：页签连成卡片，激活项与内容区同底 */
-.k-tabs--card .k-tabs__nav {
-  gap: 0;
+.k-tabs__add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  margin-inline: var(--k-size-xs) var(--k-size-xs);
+  padding: 0;
   border: 0;
+  border-radius: var(--k-border-radius-sm);
+  background: transparent;
+  color: var(--k-color-text-tertiary);
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
+    color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
+}
+.k-tabs__add:hover {
+  background: var(--k-color-fill-secondary);
+  color: var(--k-color-text);
+}
+.k-tabs__add:focus-visible {
+  outline: 2px solid var(--k-color-primary);
+  outline-offset: 1px;
+}
+.k-tabs__scroll {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--k-color-text-tertiary);
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
+    color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
+}
+.k-tabs__scroll:hover:not(:disabled) {
+  background: var(--k-color-fill-secondary);
+  color: var(--k-color-text);
+}
+.k-tabs__scroll:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.k-tabs__scroll:focus-visible {
+  outline: 2px solid var(--k-color-primary);
+  outline-offset: -1px;
+}
+.k-tabs--left .k-tabs__scroll,
+.k-tabs--right .k-tabs__scroll {
+  width: 100%;
+  height: 24px;
+}
+
+/* line / simple：激活指示条随切换滑动 */
+.k-tabs__ink {
+  position: absolute;
+  z-index: 1;
+  border-radius: calc(var(--k-line-width) * 2);
+  background: var(--k-color-primary);
+  pointer-events: none;
+}
+.k-tabs__ink.is-ready {
+  transition:
+    inset-inline-start var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
+    width var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
+    top var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
+    height var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic);
+}
+.k-tabs--top .k-tabs__ink {
+  bottom: 0;
+  height: calc(var(--k-line-width) * 2);
+}
+.k-tabs--bottom .k-tabs__ink {
+  top: 0;
+  height: calc(var(--k-line-width) * 2);
+}
+.k-tabs--left .k-tabs__ink {
+  inset-inline-end: 0;
+  width: calc(var(--k-line-width) * 2);
+}
+.k-tabs--right .k-tabs__ink {
+  inset-inline-start: 0;
+  width: calc(var(--k-line-width) * 2);
+}
+
+/* simple：无底线文字页签 */
+.k-tabs--simple.k-tabs--top .k-tabs__nav,
+.k-tabs--simple.k-tabs--bottom .k-tabs__nav,
+.k-tabs--simple.k-tabs--left .k-tabs__nav,
+.k-tabs--simple.k-tabs--right .k-tabs__nav {
+  border: 0;
+}
+.k-tabs--simple .k-tabs__trigger {
+  padding-inline: var(--k-size-sm);
+}
+.k-tabs--simple.k-tabs--top .k-tabs__ink {
+  height: 2px;
+}
+.k-tabs--simple.k-tabs--bottom .k-tabs__ink {
+  height: 2px;
+}
+.k-tabs--simple.k-tabs--left .k-tabs__ink {
+  width: 2px;
+}
+.k-tabs--simple.k-tabs--right .k-tabs__ink {
+  width: 2px;
+}
+
+/* card：页签之间留出间距，激活项与内容区同底 */
+.k-tabs--card .k-tabs__nav {
+  border: 0;
+}
+.k-tabs--card .k-tabs__list {
+  gap: var(--k-size-xxs);
 }
 .k-tabs--card .k-tabs__tab {
   border: var(--k-line-width) solid var(--k-color-border-secondary);
   background: var(--k-color-fill-tertiary);
-}
-.k-tabs--card .k-tabs__tab + .k-tabs__tab {
-  margin-inline-start: calc(var(--k-line-width) * -1);
 }
 .k-tabs--card .k-tabs__tab.is-active {
   z-index: 1;
