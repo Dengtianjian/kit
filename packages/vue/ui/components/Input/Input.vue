@@ -100,6 +100,8 @@ import { FORM_ITEM_KEY } from '../Form/context';
 import type { CSSProperties, VNodeChild } from 'vue';
 import { useCustomRender } from '../../composables/useCustomRender';
 import type { KRenderFn } from '../../composables/useCustomRender';
+import { adjustMaskBackspace, applyMask } from '../../utils/mask';
+import type { KMaskPattern } from '../../utils/mask';
 
 defineOptions({ name: 'KInput' });
 
@@ -136,6 +138,10 @@ export interface KInputRenderScope {
   id: string | undefined;
   name: string | undefined;
   value: string;
+  /** 掩码格式化后的展示值（已并入 inputAttrs.value；无掩码时同 value） */
+  displayValue: string;
+  mask: KMaskPattern | undefined;
+  unmask: boolean | undefined;
   focused: boolean;
   /** clearable && 有值 && 可交互 的合成显隐 */
   showClear: boolean;
@@ -180,6 +186,11 @@ interface KInputProps {
   /** 屏蔽浏览器自动填充与密码提示：密码框回落 `new-password`、其它类型回落 `off`，
    *  并附加 1Password/LastPass/Bitwarden 忽略标记、隐藏原生 reveal 图标；显式 autocomplete 优先 */
   disableAutofill?: boolean;
+  /** 输入掩码：`#` 数字、`A` 字母、`N` 字母或数字、`X` 任意字符；`\` 转义、`?` 下一令牌可选；
+   *  数组按有效字符数择短（如切换国际区号）。仅作用于单行输入 */
+  mask?: KMaskPattern;
+  /** 掩码模式下只把有效字符（不含分隔符）写回 v-model；默认写回带分隔符的展示值 */
+  unmask?: boolean;
   /** 透传原生 input[inputmode]（数字键盘等；InputNumber 消费） */
   inputmode?: string;
   /** 透传原生 input[enterkeyhint]（移动端回车键文案：search/done/next…） */
@@ -248,7 +259,15 @@ const hasSuffix = computed(
 const formItem = inject(FORM_ITEM_KEY, null);
 const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 
-const hasValue = computed(() => model.value !== '' && model.value != null);
+const hasMask = computed(
+  () => Boolean(props.mask) && !isTextarea.value && props.type !== 'number',
+);
+const displayValue = computed(() => {
+  if (!hasMask.value) return model.value;
+  return applyMask(String(model.value ?? ''), props.mask as KMaskPattern).value;
+});
+
+const hasValue = computed(() => displayValue.value !== '' && displayValue.value != null);
 const showClear = computed(
   () => props.clearable && hasValue.value && !props.disabled && !props.readonly,
 );
@@ -275,8 +294,35 @@ const classes = computed(() => [
   },
 ]);
 
+const maskState = ref<{ value: string; literalFlags: boolean[] }>({ value: '', literalFlags: [] });
+
 function onInput(e: Event) {
-  model.value = (e.target as HTMLInputElement | HTMLTextAreaElement).value;
+  const target = e.target as HTMLInputElement | HTMLTextAreaElement;
+  if (!hasMask.value || !(target instanceof HTMLInputElement)) {
+    model.value = target.value;
+    formItem?.onFieldChange();
+    return;
+  }
+  let raw = target.value;
+  let caret = target.selectionStart ?? raw.length;
+  const inputType = (e as InputEvent).inputType;
+  if (inputType === 'deleteContentBackward' && raw.length < maskState.value.value.length) {
+    const adjusted = adjustMaskBackspace(
+      maskState.value.value,
+      raw,
+      props.mask as KMaskPattern,
+      maskState.value.literalFlags,
+    );
+    if (adjusted) {
+      raw = adjusted.input;
+      caret = adjusted.caret;
+    }
+  }
+  const result = applyMask(raw, props.mask as KMaskPattern, caret);
+  target.value = result.value;
+  target.setSelectionRange?.(result.caret, result.caret);
+  maskState.value = { value: result.value, literalFlags: result.literalFlags };
+  model.value = props.unmask ? result.chars : result.value;
   formItem?.onFieldChange();
 }
 function onFocus(e: FocusEvent) {
@@ -290,6 +336,7 @@ function onBlur(e: FocusEvent) {
 }
 function onClear() {
   model.value = '';
+  maskState.value = { value: '', literalFlags: [] };
   emit('clear');
   inputEl.value?.focus();
 }
@@ -302,6 +349,20 @@ function blur() {
 function select() {
   inputEl.value?.select();
 }
+
+watch(
+  displayValue,
+  (value) => {
+    if (inputEl.value && inputEl.value.value !== value) inputEl.value.value = value;
+    maskState.value = {
+      value,
+      literalFlags: hasMask.value
+        ? applyMask(value, props.mask as KMaskPattern).literalFlags
+        : [],
+    };
+  },
+  { immediate: true },
+);
 
 function autosizeOptions() {
   const a = props.autosize;
@@ -374,7 +435,7 @@ const resolvedAutocomplete = computed(() => {
 });
 const inputAttrs = computed(() => ({
   'data-part': 'input',
-  value: model.value,
+  value: displayValue.value,
   type: isTextarea.value ? undefined : actualType.value,
   rows: isTextarea.value ? (autosizeOptions()?.minRows ?? props.rows) : undefined,
   'aria-busy': props.loading || undefined,
@@ -428,6 +489,9 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KInpu
     id: props.id,
     name: props.name,
     value: model.value,
+    displayValue: displayValue.value,
+    mask: props.mask,
+    unmask: props.unmask,
     focused: focused.value,
     showClear: showClear.value,
     inputEl,

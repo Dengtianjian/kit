@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
+import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import KInput from '../../components/Input/Input.vue';
 
@@ -49,5 +50,55 @@ describe('KInput autofill suppression', () => {
       props: { type: 'password', disableAutofill: true, autocomplete: 'current-password' },
     });
     expect(wrapper.find('input').attributes('autocomplete')).toBe('current-password');
+  });
+});
+
+describe('KInput mask', () => {
+  test('formats an unmasked model value on render', () => {
+    const wrapper = mountIn(KInput, {
+      props: { mask: '#### #### #### ####', modelValue: '4242424242424242' },
+    });
+    expect(wrapper.find('input').element.value).toBe('4242 4242 4242 4242');
+  });
+
+  test('typing emits the masked value by default', async () => {
+    const wrapper = mountIn(KInput, { props: { mask: '##/##' } });
+    const input = wrapper.find('input');
+    await input.setValue('1234');
+    expect(input.element.value).toBe('12/34');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['12/34']);
+  });
+
+  test('unmask stores only valid characters', async () => {
+    const wrapper = mountIn(KInput, {
+      props: { mask: '##/##', unmask: true, modelValue: '1234' },
+    });
+    const input = wrapper.find('input');
+    expect(input.element.value).toBe('12/34');
+    await input.setValue('5678');
+    expect(input.element.value).toBe('56/78');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['5678']);
+  });
+
+  test('textarea ignores the mask', async () => {
+    const wrapper = mountIn(KInput, { props: { type: 'textarea', mask: '##/##' } });
+    const textarea = wrapper.find('textarea');
+    await textarea.setValue('12/abc');
+    expect(textarea.element.value).toBe('12/abc');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['12/abc']);
+  });
+
+  test('backspace on a literal removes the previous character', async () => {
+    const wrapper = mountIn(KInput, { props: { mask: '##/##' } });
+    const input = wrapper.find('input');
+    await input.setValue('12');
+    expect(input.element.value).toBe('12/');
+    const el = input.element as HTMLInputElement;
+    el.value = '12';
+    el.setSelectionRange(2, 2);
+    el.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward', bubbles: true }));
+    await nextTick();
+    expect(el.value).toBe('1');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['1']);
   });
 });
