@@ -695,6 +695,10 @@ export default defineComponent({
             {
               'is-center': horizontal.value && !canScroll.value && alignValue.value === 'center',
               'is-end': horizontal.value && !canScroll.value && alignValue.value === 'right',
+              'is-space':
+                horizontal.value && !canScroll.value && alignValue.value.startsWith('space-'),
+              [`is-space-${alignValue.value.slice(6)}`]:
+                horizontal.value && !canScroll.value && alignValue.value.startsWith('space-'),
             },
             props.classNames?.scroller,
           ],
@@ -903,6 +907,18 @@ export default defineComponent({
 .k-tabs__scroller.is-end {
   justify-content: flex-end;
 }
+.k-tabs__scroller.is-space .k-tabs__list {
+  width: 100%;
+}
+.k-tabs__scroller.is-space-between .k-tabs__list {
+  justify-content: space-between;
+}
+.k-tabs__scroller.is-space-around .k-tabs__list {
+  justify-content: space-around;
+}
+.k-tabs__scroller.is-space-evenly .k-tabs__list {
+  justify-content: space-evenly;
+}
 .k-tabs--left .k-tabs__scroller,
 .k-tabs--right .k-tabs__scroller {
   flex-direction: column;
@@ -915,6 +931,8 @@ export default defineComponent({
   display: flex;
   flex: none;
   align-items: stretch;
+  /* 各形态页签之间统一留 4px 间距 */
+  gap: var(--k-size-xxs);
 }
 .k-tabs--left .k-tabs__list,
 .k-tabs--right .k-tabs__list {
@@ -1250,9 +1268,6 @@ export default defineComponent({
 .k-tabs--segment.k-tabs--bottom .k-tabs__scroller {
   height: 100%;
 }
-.k-tabs--segment .k-tabs__list {
-  gap: 2px;
-}
 .k-tabs--segment.k-tabs--top .k-tabs__trigger,
 .k-tabs--segment.k-tabs--bottom .k-tabs__trigger {
   height: 100%;
@@ -1287,12 +1302,9 @@ export default defineComponent({
   width: auto;
 }
 
-/* card：页签之间留出间距，激活项与内容区同底 */
+/* card：激活项与内容区同底 */
 .k-tabs--card .k-tabs__nav {
   border: 0;
-}
-.k-tabs--card .k-tabs__list {
-  gap: var(--k-size-xxs);
 }
 .k-tabs--card .k-tabs__tab {
   border: var(--k-line-width) solid var(--k-color-border-secondary);

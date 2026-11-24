@@ -4,7 +4,13 @@ import type { RouteLocationNormalizedLoaded, RouteLocationRaw } from 'vue-router
 export type KTabsType = 'line' | 'card' | 'simple' | 'segment';
 export type KTabsPlacement = 'top' | 'bottom' | 'left' | 'right';
 export type KTabsSize = 'sm' | 'md' | 'lg';
-export type KTabsAlign = 'left' | 'center' | 'right';
+export type KTabsAlign =
+  | 'left'
+  | 'center'
+  | 'right'
+  | 'space-between'
+  | 'space-around'
+  | 'space-evenly';
 export type KTabsPart =
   | 'root'
   | 'nav'

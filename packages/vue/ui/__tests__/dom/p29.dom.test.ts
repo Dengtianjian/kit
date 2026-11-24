@@ -150,6 +150,14 @@ describe('KTabs 新能力', () => {
     expect(centered.find('.k-tabs__scroller').classes()).toContain('is-center');
     expect(centered.findAll('.k-tabs__scroll')).toHaveLength(0);
 
+    const spaced = mountIn(KTabs, {
+      props: { align: 'space-between' },
+      slots: { default: '<KTabPane name="a" label="A" /><KTabPane name="b" label="B" />' },
+      global: { components: { KTabPane } },
+    });
+    expect(spaced.find('.k-tabs__scroller').classes()).toContain('is-space');
+    expect(spaced.find('.k-tabs__scroller').classes()).toContain('is-space-between');
+
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
       configurable: true,
       get(this: HTMLElement) {
