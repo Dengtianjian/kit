@@ -91,6 +91,27 @@ describe('KTabs 新能力', () => {
     expect(card.find('.k-tabs__ink').exists()).toBe(false);
   });
 
+  test('leftExtra / rightExtra 固定在滚动区外，prefix / suffix 在滚动区内', () => {
+    const wrapper = mountIn(KTabs, {
+      slots: {
+        default: '<KTabPane name="a" label="A" /><KTabPane name="b" label="B" />',
+        leftExtra: '<span class="le">左侧固定</span>',
+        rightExtra: '<span class="re">右侧固定</span>',
+        prefix: '<span class="pf">pre</span>',
+        suffix: '<span class="sf">suf</span>',
+      },
+      global: { components: { KTabPane } },
+    });
+    const nav = wrapper.find('.k-tabs__nav');
+    expect(nav.find('.k-tabs__left-extra').exists()).toBe(true);
+    expect(nav.find('.k-tabs__right-extra').exists()).toBe(true);
+    const scroller = wrapper.find('.k-tabs__scroller');
+    expect(scroller.find('.k-tabs__left-extra').exists()).toBe(false);
+    expect(scroller.find('.k-tabs__right-extra').exists()).toBe(false);
+    expect(scroller.find('.k-tabs__prefix').exists()).toBe(true);
+    expect(scroller.find('.k-tabs__suffix').exists()).toBe(true);
+  });
+
   test('align 控制导航位置，溢出时出现辅助滚动按钮', async () => {
     const centered = mountIn(KTabs, {
       props: { align: 'center' },

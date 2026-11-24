@@ -618,6 +618,31 @@ export default defineComponent({
           )
         : null;
 
+      /* leftExtra / rightExtra 在滚动区外，不随页签滚动 */
+      const leftExtra = slots.leftExtra
+        ? h(
+            'div',
+            {
+              'data-part': 'left-extra',
+              class: ['k-tabs__left-extra', props.classNames?.leftExtra],
+              style: props.styles?.leftExtra,
+            },
+            slots.leftExtra(),
+          )
+        : null;
+
+      const rightExtra = slots.rightExtra
+        ? h(
+            'div',
+            {
+              'data-part': 'right-extra',
+              class: ['k-tabs__right-extra', props.classNames?.rightExtra],
+              style: props.styles?.rightExtra,
+            },
+            slots.rightExtra(),
+          )
+        : null;
+
       const list = h(
         'div',
         {
@@ -695,9 +720,11 @@ export default defineComponent({
           style: props.styles?.nav,
         },
         [
+          leftExtra,
           prevButton,
           scroller,
           nextButton,
+          rightExtra,
           slots.extra
             ? h(
                 'div',
@@ -1000,6 +1027,26 @@ export default defineComponent({
 .k-tabs--right .k-tabs__prefix,
 .k-tabs--left .k-tabs__suffix,
 .k-tabs--right .k-tabs__suffix {
+  padding: var(--k-size-xs) 0;
+}
+.k-tabs__left-extra,
+.k-tabs__right-extra {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--k-size-xs);
+}
+.k-tabs__left-extra {
+  padding-inline-end: var(--k-size-sm);
+}
+.k-tabs__right-extra {
+  padding-inline-start: var(--k-size-sm);
+}
+.k-tabs--left .k-tabs__left-extra,
+.k-tabs--right .k-tabs__left-extra,
+.k-tabs--left .k-tabs__right-extra,
+.k-tabs--right .k-tabs__right-extra {
+  width: 100%;
   padding: var(--k-size-xs) 0;
 }
 .k-tabs__add {

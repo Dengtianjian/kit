@@ -17,6 +17,8 @@ export type KTabsPart =
   | 'extra'
   | 'prefix'
   | 'suffix'
+  | 'leftExtra'
+  | 'rightExtra'
   | 'ink'
   | 'add'
   | 'scrollButton';
