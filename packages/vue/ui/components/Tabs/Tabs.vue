@@ -1011,21 +1011,55 @@ export default defineComponent({
   width: 2px;
 }
 
-/* segment：灰底分段控件，白色激活块随切换滑动 */
+/* segment：灰底分段控件，高度 / 白块 / 激活色与 KSegmented 对齐 */
+.k-tabs--segment {
+  --k-tabs-segment-height: 36px;
+  --k-tabs-segment-padding: 3px;
+}
+.k-tabs--segment.k-tabs--sm {
+  --k-tabs-segment-height: 28px;
+}
+.k-tabs--segment.k-tabs--lg {
+  --k-tabs-segment-height: 44px;
+}
 .k-tabs--segment .k-tabs__nav {
   border: 0;
-  padding: var(--k-size-xxs);
+  padding: var(--k-tabs-segment-padding);
   border-radius: var(--k-border-radius);
   background: var(--k-color-fill-tertiary);
 }
+.k-tabs--segment.k-tabs--top .k-tabs__nav,
+.k-tabs--segment.k-tabs--bottom .k-tabs__nav {
+  height: var(--k-tabs-segment-height);
+}
+.k-tabs--segment.k-tabs--top .k-tabs__scroller,
+.k-tabs--segment.k-tabs--bottom .k-tabs__scroller {
+  height: 100%;
+}
+.k-tabs--segment .k-tabs__list {
+  gap: 2px;
+}
+.k-tabs--segment.k-tabs--top .k-tabs__trigger,
+.k-tabs--segment.k-tabs--bottom .k-tabs__trigger {
+  height: 100%;
+  padding-block: 0;
+}
 .k-tabs--segment .k-tabs__tab {
   z-index: 1;
+  color: var(--k-color-text-secondary);
+}
+.k-tabs--segment .k-tabs__tab:hover:not(.is-disabled):not(.is-active) {
+  color: var(--k-color-text);
+}
+.k-tabs--segment .k-tabs__tab.is-active {
+  color: var(--k-color-text);
+  font-weight: var(--k-font-weight-strong);
 }
 .k-tabs--segment .k-tabs__ink {
   z-index: 0;
-  border-radius: var(--k-border-radius-sm);
+  border-radius: calc(var(--k-border-radius) - 2px);
   background: var(--k-color-bg-container);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--k-color-text-base), transparent 92%);
+  box-shadow: var(--k-box-shadow-tertiary);
 }
 .k-tabs--segment.k-tabs--top .k-tabs__ink,
 .k-tabs--segment.k-tabs--bottom .k-tabs__ink {
