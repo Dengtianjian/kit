@@ -1011,6 +1011,34 @@ export default defineComponent({
   width: 2px;
 }
 
+/* segment：灰底分段控件，白色激活块随切换滑动 */
+.k-tabs--segment .k-tabs__nav {
+  border: 0;
+  padding: var(--k-size-xxs);
+  border-radius: var(--k-border-radius);
+  background: var(--k-color-fill-tertiary);
+}
+.k-tabs--segment .k-tabs__tab {
+  z-index: 1;
+}
+.k-tabs--segment .k-tabs__ink {
+  z-index: 0;
+  border-radius: var(--k-border-radius-sm);
+  background: var(--k-color-bg-container);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--k-color-text-base), transparent 92%);
+}
+.k-tabs--segment.k-tabs--top .k-tabs__ink,
+.k-tabs--segment.k-tabs--bottom .k-tabs__ink {
+  top: 0;
+  bottom: 0;
+  height: auto;
+}
+.k-tabs--segment.k-tabs--left .k-tabs__ink,
+.k-tabs--segment.k-tabs--right .k-tabs__ink {
+  inset-inline: 0;
+  width: auto;
+}
+
 /* card：页签之间留出间距，激活项与内容区同底 */
 .k-tabs--card .k-tabs__nav {
   border: 0;

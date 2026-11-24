@@ -1,6 +1,6 @@
 import type { Component, ComputedRef, InjectionKey, VNodeChild } from 'vue';
 
-export type KTabsType = 'line' | 'card' | 'simple';
+export type KTabsType = 'line' | 'card' | 'simple' | 'segment';
 export type KTabsPlacement = 'top' | 'bottom' | 'left' | 'right';
 export type KTabsSize = 'sm' | 'md' | 'lg';
 export type KTabsAlign = 'left' | 'center' | 'right';

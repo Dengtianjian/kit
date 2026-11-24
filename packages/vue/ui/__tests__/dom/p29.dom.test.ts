@@ -60,7 +60,7 @@ describe('KTabs 新能力', () => {
     expect(wrapper.emitted('add')).toHaveLength(1);
   });
 
-  test('line / simple 渲染滑动指示条，card 不渲染', async () => {
+  test('line / simple / segment 渲染滑动指示条，card 不渲染', async () => {
     const line = mountIn(KTabs, {
       slots: { default: '<KTabPane name="a" label="A" />' },
       global: { components: { KTabPane } },
@@ -74,6 +74,14 @@ describe('KTabs 新能力', () => {
     });
     expect(simple.classes()).toContain('k-tabs--simple');
     expect(simple.find('.k-tabs__ink').exists()).toBe(true);
+
+    const segment = mountIn(KTabs, {
+      props: { type: 'segment' },
+      slots: { default: '<KTabPane name="a" label="A" />' },
+      global: { components: { KTabPane } },
+    });
+    expect(segment.classes()).toContain('k-tabs--segment');
+    expect(segment.find('.k-tabs__ink').exists()).toBe(true);
 
     const card = mountIn(KTabs, {
       props: { type: 'card' },
