@@ -1,4 +1,5 @@
 import type { Component, ComputedRef, InjectionKey, VNodeChild } from 'vue';
+import type { RouteLocationNormalizedLoaded, RouteLocationRaw } from 'vue-router';
 
 export type KTabsType = 'line' | 'card' | 'simple' | 'segment';
 export type KTabsPlacement = 'top' | 'bottom' | 'left' | 'right';
@@ -29,6 +30,10 @@ export interface KTabsItem {
   icon?: Component;
   disabled?: boolean;
   closable?: boolean;
+  /** router 模式：额外视为该页签的路由名，或自行判断（子路由归父页签） */
+  match?: string[] | ((route: RouteLocationNormalizedLoaded) => boolean);
+  /** router 模式：点击跳转的目标，缺省 `{ name }` */
+  to?: RouteLocationRaw;
 }
 
 export interface KTabPaneContext {

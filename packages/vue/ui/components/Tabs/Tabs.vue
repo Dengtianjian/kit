@@ -14,8 +14,11 @@ import {
   ref,
   useId,
   useSlots,
+  watch,
 } from 'vue';
 import type { CSSProperties, Component, PropType, VNode, VNodeChild } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import type { RouteLocationNormalizedLoaded, RouteLocationRaw } from 'vue-router';
 import KTabPane from './TabPane.vue';
 import { K_TAB_PANE_KEY } from './context';
 import type {
@@ -45,6 +48,10 @@ interface KTabsProps {
   addable?: boolean;
   /** 页签溢出时显示左右辅助滚动按钮 */
   scrollButtons?: boolean;
+  /** 激活项跟随路由（页签 key = 路由 name），点击时跳转 */
+  router?: boolean;
+  /** router 模式的跳转方式 */
+  routerMode?: 'push' | 'replace';
   classNames?: Partial<Record<KTabsPart, string>>;
   styles?: Partial<Record<KTabsPart, CSSProperties>>;
 }
@@ -57,6 +64,8 @@ interface TabMeta {
   icon: Component | undefined;
   disabled: boolean;
   closable: boolean;
+  to: RouteLocationRaw | undefined;
+  match: KTabsItem['match'];
   index: number;
   tabId: string;
   paneId: string;
@@ -137,6 +146,8 @@ export default defineComponent({
     items: { type: Array as PropType<KTabsItem[]>, default: undefined },
     addable: { type: Boolean, default: false },
     scrollButtons: { type: Boolean, default: true },
+    router: { type: Boolean, default: false },
+    routerMode: { type: String as PropType<'push' | 'replace'>, default: 'push' },
     classNames: { type: Object as PropType<KTabsProps['classNames']>, default: undefined },
     styles: { type: Object as PropType<KTabsProps['styles']>, default: undefined },
   },
@@ -163,10 +174,75 @@ export default defineComponent({
     const atStart = ref(true);
     const atEnd = ref(true);
 
-    const activeValue = computed(() => props.active ?? innerActive.value);
+    /* router 模式：路由是唯一数据源，props.active 不参与 */
+    const routerEnabled = Boolean(props.router);
+    const router = routerEnabled ? useRouter() : null;
+    /* useRoute 返回注入的响应式 route 对象；没有 app.use(router) 时退回 currentRoute（Ref） */
+    const injectedRoute = routerEnabled ? useRoute() : undefined;
+    function currentRoute(): RouteLocationNormalizedLoaded | undefined {
+      return injectedRoute ?? router?.currentRoute.value;
+    }
+    const routeKey = ref<string | number | undefined>(undefined);
+    let renderedMetas: TabMeta[] = [];
+    let routeInitialized = false;
+
+    const activeValue = computed(() =>
+      routerEnabled ? routeKey.value : props.active ?? innerActive.value,
+    );
     const horizontal = computed(() => props.placement === 'top' || props.placement === 'bottom');
     const alignValue = computed<KTabsAlign>(() => (props.centered ? 'center' : props.align));
     const showScrollButtons = computed(() => props.scrollButtons && canScroll.value);
+
+    function routeTargets() {
+      if (props.items && props.items.length) {
+        return props.items.map((item, index) => ({
+          key: (item.name ?? item.key ?? index) as string | number,
+          match: item.match,
+        }));
+      }
+      return renderedMetas.map(meta => ({ key: meta.key, match: meta.match }));
+    }
+
+    /** 从 route.matched 最内层向外找：先命中子页签，找不到再归到父页签 */
+    function resolveRouteKey(): string | number | undefined {
+      const current = currentRoute();
+      if (!current) return undefined;
+      const targets = routeTargets();
+      for (let index = current.matched.length - 1; index >= 0; index -= 1) {
+        const name = current.matched[index]?.name;
+        if (name == null) continue;
+        const text = String(name);
+        const hit = targets.find(target => {
+          if (String(target.key) === text) return true;
+          const match = target.match;
+          if (typeof match === 'function') return match(current);
+          return Array.isArray(match) && match.includes(text);
+        });
+        if (hit) return hit.key;
+      }
+      return undefined;
+    }
+
+    function syncRouteKey() {
+      const next = resolveRouteKey();
+      /* 未命中（404 / 临时页）保持上一个页签 */
+      if (next === undefined || next === routeKey.value) return;
+      routeKey.value = next;
+      if (routeInitialized) {
+        emit('update:active', next);
+        emit('change', next);
+      }
+    }
+
+    if (routerEnabled) {
+      watch(() => currentRoute()?.fullPath, syncRouteKey);
+      watch(() => props.items, syncRouteKey, { deep: true });
+      syncRouteKey();
+      onMounted(() => {
+        syncRouteKey();
+        routeInitialized = true;
+      });
+    }
 
     let rafId: number | undefined;
     const raf =
@@ -264,7 +340,30 @@ export default defineComponent({
       else el.scrollBy({ top: dir * step, behavior: 'smooth' });
     }
 
+    function navigateTo(pane: TabMeta) {
+      if (!router) return;
+      const target = pane.to ?? { name: String(pane.key) };
+      const navigation =
+        props.routerMode === 'replace' ? router.replace(target) : router.push(target);
+      /* 被导航守卫拦下时静默保持当前页签 */
+      Promise.resolve(navigation).catch(() => {});
+    }
+
     function selectPane(pane: TabMeta) {
+      if (routerEnabled) {
+        if (pane.disabled) return;
+        /* 已在目标路由上不重复导航；子路由（详情页）下点父页签会回到父路由 */
+        const currentName = currentRoute()?.name;
+        if (
+          !pane.to &&
+          currentName != null &&
+          String(currentName) === String(pane.key)
+        ) {
+          return;
+        }
+        navigateTo(pane);
+        return;
+      }
       if (pane.disabled || pane.key === activeValue.value) return;
       if (props.active === undefined) innerActive.value = pane.key;
       emit('update:active', pane.key);
@@ -358,6 +457,8 @@ export default defineComponent({
             icon: item.icon,
             disabled: Boolean(item.disabled),
             closable: Boolean(item.closable),
+            to: item.to,
+            match: item.match,
             index,
             tabId: `${uid}-tab-${index}`,
             paneId: `${uid}-panel-${index}`,
@@ -371,12 +472,15 @@ export default defineComponent({
               icon: paneProps.icon as Component | undefined,
               disabled: boolProp(paneProps.disabled, 'disabled'),
               closable: boolProp(paneProps.closable, 'closable'),
+              to: undefined,
+              match: undefined,
               index,
               tabId: `${uid}-tab-${index}`,
               paneId: `${uid}-panel-${index}`,
             };
           });
 
+      renderedMetas = metas;
       let key = activeValue.value;
       if (!metas.some(pane => pane.key === key && !pane.disabled)) {
         key = metas.find(pane => !pane.disabled)?.key;
