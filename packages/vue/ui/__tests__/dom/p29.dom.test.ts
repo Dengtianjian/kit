@@ -112,6 +112,35 @@ describe('KTabs 新能力', () => {
     expect(scroller.find('.k-tabs__suffix').exists()).toBe(true);
   });
 
+  test('animated 开启时内容切换带方向动画类', async () => {
+    const render = (animated: boolean) =>
+      mountIn(KTabs, {
+        props: { animated },
+        slots: {
+          default: '<KTabPane name="a" label="A" /><KTabPane name="b" label="B" /><KTabPane name="c" label="C" />',
+        },
+        global: { components: { KTabPane } },
+      });
+
+    const wrapper = render(true);
+    expect(wrapper.classes()).toContain('is-animated');
+    expect(wrapper.find('.k-tabs__content').classes()).not.toContain('is-switch-next');
+
+    await wrapper.findAll('.k-tabs__trigger')[1]!.trigger('click');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.k-tabs__content').classes()).toContain('is-switch-next');
+
+    await wrapper.findAll('.k-tabs__trigger')[0]!.trigger('click');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.k-tabs__content').classes()).toContain('is-switch-prev');
+
+    const plain = render(false);
+    await plain.findAll('.k-tabs__trigger')[1]!.trigger('click');
+    await plain.vm.$nextTick();
+    const classes = plain.find('.k-tabs__content').classes();
+    expect(classes.some(name => name.startsWith('is-switch'))).toBe(false);
+  });
+
   test('align 控制导航位置，溢出时出现辅助滚动按钮', async () => {
     const centered = mountIn(KTabs, {
       props: { align: 'center' },

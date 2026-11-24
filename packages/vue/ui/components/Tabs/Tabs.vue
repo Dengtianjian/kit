@@ -52,6 +52,8 @@ interface KTabsProps {
   router?: boolean;
   /** router 模式的跳转方式 */
   routerMode?: 'push' | 'replace';
+  /** 内容切换动画（淡入 + 轻微位移） */
+  animated?: boolean;
   classNames?: Partial<Record<KTabsPart, string>>;
   styles?: Partial<Record<KTabsPart, CSSProperties>>;
 }
@@ -148,6 +150,7 @@ export default defineComponent({
     scrollButtons: { type: Boolean, default: true },
     router: { type: Boolean, default: false },
     routerMode: { type: String as PropType<'push' | 'replace'>, default: 'push' },
+    animated: { type: Boolean, default: false },
     classNames: { type: Object as PropType<KTabsProps['classNames']>, default: undefined },
     styles: { type: Object as PropType<KTabsProps['styles']>, default: undefined },
   },
@@ -168,6 +171,9 @@ export default defineComponent({
 
     const listEl = ref<HTMLElement | null>(null);
     const scrollerEl = ref<HTMLElement | null>(null);
+    const contentEl = ref<HTMLElement | null>(null);
+    let prevContentKey: string | number | undefined;
+    let contentDirection: 1 | -1 | 0 = 0;
     const inkStyle = ref<CSSProperties | null>(null);
     const inkReady = ref(false);
     const canScroll = ref(false);
@@ -434,8 +440,21 @@ export default defineComponent({
       measureAll();
     });
 
+    function playContentAnimation(direction: 1 | -1) {
+      const el = contentEl.value;
+      if (!el) return;
+      el.classList.remove('is-switch-next', 'is-switch-prev');
+      /* 读一次布局，保证同名动画能重新触发 */
+      void el.offsetWidth;
+      el.classList.add(direction > 0 ? 'is-switch-next' : 'is-switch-prev');
+    }
+
     onUpdated(() => {
       scheduleMeasure();
+      if (contentDirection !== 0) {
+        if (props.animated) playContentAnimation(contentDirection);
+        contentDirection = 0;
+      }
       if (currentKey !== lastActiveKey) {
         lastActiveKey = currentKey;
         nextTick(ensureActiveVisible);
@@ -488,6 +507,14 @@ export default defineComponent({
       let key = activeValue.value;
       if (!metas.some(pane => pane.key === key && !pane.disabled)) {
         key = metas.find(pane => !pane.disabled)?.key;
+      }
+      if (key !== undefined) {
+        if (prevContentKey !== undefined && key !== prevContentKey) {
+          const prevIndex = metas.findIndex(pane => pane.key === prevContentKey);
+          const nextIndex = metas.findIndex(pane => pane.key === key);
+          contentDirection = nextIndex >= prevIndex ? 1 : -1;
+        }
+        prevContentKey = key;
       }
       currentKey = key;
       const hasPanes = !fromItems || Boolean(slots.content);
@@ -740,6 +767,7 @@ export default defineComponent({
         content = h(
           'div',
           {
+            ref: contentEl,
             'data-part': 'content',
             class: ['k-tabs__content', props.classNames?.content],
             style: props.styles?.content,
@@ -781,7 +809,7 @@ export default defineComponent({
             `k-tabs--${props.type}`,
             `k-tabs--${props.placement}`,
             `k-tabs--${props.size}`,
-            { 'is-scrollable': canScroll.value },
+            { 'is-scrollable': canScroll.value, 'is-animated': props.animated },
             props.classNames?.root,
           ],
           style: props.styles?.root,
@@ -997,6 +1025,37 @@ export default defineComponent({
 .k-tabs__content {
   flex: 1;
   min-width: 0;
+}
+.k-tabs.is-animated .k-tabs__content.is-switch-next {
+  animation: k-tabs-content-next var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic);
+}
+.k-tabs.is-animated .k-tabs__content.is-switch-prev {
+  animation: k-tabs-content-prev var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic);
+}
+@keyframes k-tabs-content-next {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes k-tabs-content-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-tabs.is-animated .k-tabs__content {
+    animation: none !important;
+  }
 }
 .k-tabs__extra {
   display: flex;
