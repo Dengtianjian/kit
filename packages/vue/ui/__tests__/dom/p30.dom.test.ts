@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import KTabs from '../../components/Tabs/Tabs.vue';
+import KTabPane from '../../components/Tabs/TabPane.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 
@@ -22,6 +23,7 @@ function makeRouter() {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
+      { path: '/', name: 'home', component: Blank },
       { path: '/basic', name: 'basic', component: Blank },
       { path: '/security', name: 'security', component: Blank },
       { path: '/basic/detail', name: 'basicDetail', component: Blank },
@@ -95,6 +97,62 @@ describe('KTabs router 模式', () => {
     await flushPromises();
     expect(router.currentRoute.value.name).toBe('basic');
     expect(activeText(wrapper)).toBe('基础');
+  });
+
+  test('根路径保持 / 时也能按路由 name 命中', async () => {
+    const router = makeRouter();
+    await router.push({ name: 'home' });
+    await router.isReady();
+    const wrapper = mountIn(KTabs, {
+      props: {
+        router: true,
+        items: [
+          { name: 'basic', label: '基础' },
+          { name: 'home', label: '首页' },
+        ],
+      },
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+    expect(activeText(wrapper)).toBe('首页');
+  });
+
+  test('KTabPane 模式首次打开也能按路由命中', async () => {
+    const router = makeRouter();
+    await router.push({ name: 'security' });
+    await router.isReady();
+    const wrapper = mountIn(KTabs, {
+      props: { router: true },
+      slots: {
+        default: '<KTabPane name="basic" label="基础" /><KTabPane name="security" label="安全" />',
+      },
+      global: { plugins: [router], components: { KTabPane } },
+    });
+    await flushPromises();
+    expect(activeText(wrapper)).toBe('安全');
+  });
+
+  test('挂载后路由才完成解析时也能命中（含根路径 /）', async () => {
+    for (const target of ['security', 'home'] as const) {
+      const router = makeRouter();
+      const wrapper = mountIn(KTabs, {
+        props: {
+          router: true,
+          items: [
+            { name: 'basic', label: '基础' },
+            { name: 'security', label: '安全' },
+            { name: 'home', label: '首页' },
+          ],
+        },
+        global: { plugins: [router] },
+      });
+      await router.push({ name: target });
+      await router.isReady();
+      await flushPromises();
+      expect(activeText(wrapper)).toBe(target === 'security' ? '安全' : '首页');
+      wrapper.unmount();
+      wrappers.splice(wrappers.indexOf(wrapper), 1);
+    }
   });
 
   test('非 router 模式不依赖路由', async () => {

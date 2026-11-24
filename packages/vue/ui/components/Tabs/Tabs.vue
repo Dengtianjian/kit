@@ -235,7 +235,11 @@ export default defineComponent({
     }
 
     if (routerEnabled) {
-      watch(() => currentRoute()?.fullPath, syncRouteKey);
+      /* fullPath 在根路径下可能不变（/ → /），name 一起纳入才能命中首次解析 */
+      watch(
+        () => `${currentRoute()?.fullPath ?? ''}\u0000${String(currentRoute()?.name ?? '')}`,
+        syncRouteKey,
+      );
       watch(() => props.items, syncRouteKey, { deep: true });
       syncRouteKey();
       onMounted(() => {
