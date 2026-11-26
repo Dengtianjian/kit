@@ -29,5 +29,7 @@ export interface KMenuItem {
   to?: RouteLocationRaw | string;
   href?: string;
   external?: boolean;
+  /** 本项子菜单的展开方式：默认跟随菜单，popup 改为弹层显示 */
+  submenuMode?: 'inline' | 'popup';
   children?: KMenuItem[];
 }

@@ -347,8 +347,10 @@ const MenuSubmenu = defineComponent({
     const listEl = ref<HTMLElement | null>(null);
     let hoverTimer: ReturnType<typeof setTimeout> | null = null;
 
+    /* 单项可覆盖展开方式：inline 菜单里的父级可改为 popup */
+    const inlineMode = computed(() => subProps.inline && subProps.item.submenuMode !== 'popup');
     const inlineOpen = computed(
-      () => subProps.inline && ctx.openKeys.value.includes(subProps.item.key),
+      () => inlineMode.value && ctx.openKeys.value.includes(subProps.item.key),
     );
     /* 展开/收起用高度过渡（naive-ui 折叠效果），DOM 保留 */
     const listVisible = ref(inlineOpen.value);
@@ -418,7 +420,7 @@ const MenuSubmenu = defineComponent({
       runCollapse(open);
     });
     const active = computed(() => ctx.hasSelected(subProps.item));
-    const popupVisible = computed(() => !subProps.inline && popupOpen.value);
+    const popupVisible = computed(() => !inlineMode.value && popupOpen.value);
     const placement = computed<KOverlayPlacement>(() =>
       ctx.mode.value === 'horizontal' ? 'bottomLeft' : 'rightTop',
     );
@@ -487,7 +489,7 @@ const MenuSubmenu = defineComponent({
 
     function onHeaderClick() {
       if (subProps.item.disabled) return;
-      if (subProps.inline) {
+      if (inlineMode.value) {
         ctx.toggleOpen(subProps.item.key);
         return;
       }
@@ -501,12 +503,12 @@ const MenuSubmenu = defineComponent({
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         e.stopPropagation();
-        if (subProps.inline) ctx.toggleOpen(subProps.item.key);
+        if (inlineMode.value) ctx.toggleOpen(subProps.item.key);
         else if (popupOpen.value) closePopup(true);
         else openPopup(true);
         return;
       }
-      if (subProps.inline) {
+      if (inlineMode.value) {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
           e.stopPropagation();
@@ -531,12 +533,12 @@ const MenuSubmenu = defineComponent({
 
     const headerOn = {
       mouseenter: () => {
-        if (!subProps.inline && ctx.submenuTrigger.value === 'hover' && !subProps.item.disabled) {
+        if (!inlineMode.value && ctx.submenuTrigger.value === 'hover' && !subProps.item.disabled) {
           scheduleHover(() => openPopup(), 0.1);
         }
       },
       mouseleave: () => {
-        if (!subProps.inline && ctx.submenuTrigger.value === 'hover') {
+        if (!inlineMode.value && ctx.submenuTrigger.value === 'hover') {
           scheduleHover(() => closePopup(), 0.15);
         }
       },
@@ -670,7 +672,7 @@ const MenuSubmenu = defineComponent({
 
       const nodes: VNode[] = [header];
 
-      if (subProps.inline) {
+      if (inlineMode.value) {
         nodes.push(
           h(
             'ul',
