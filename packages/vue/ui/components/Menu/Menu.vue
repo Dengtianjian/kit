@@ -736,6 +736,16 @@ const MenuList = defineComponent({
   align-items: center;
   padding: 0;
 }
+/* 纵向 / inline 菜单项之间留 4px 间距 */
+.k-menu:not(.k-menu--horizontal) {
+  gap: var(--k-size-xxs);
+}
+.k-menu__sub-list,
+.k-menu__popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-size-xxs);
+}
 .k-menu__li {
   list-style: none;
   position: relative;
@@ -851,6 +861,8 @@ const MenuList = defineComponent({
 }
 .k-menu__sub-list {
   margin: 0;
+  /* 与父项之间留出间距 */
+  margin-block-start: var(--k-size-xxs);
   padding: 0;
   list-style: none;
 }
