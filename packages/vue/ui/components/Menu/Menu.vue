@@ -810,6 +810,46 @@ const MenuList = defineComponent({
       const nodes: VNode[] = [];
       listProps.items.forEach((item, index) => {
         const path = listProps.path ? `${listProps.path}-${index}` : String(index);
+        if (item.type === 'group') {
+          nodes.push(
+            h(
+              'li',
+              {
+                key: item.key,
+                role: 'presentation',
+                class: ['k-menu__group', ctx.classNames?.group],
+                style: ctx.styles?.group,
+              },
+              [
+                h(
+                  'div',
+                  {
+                    class: ['k-menu__group-title', ctx.classNames?.groupTitle],
+                    style: ctx.styles?.groupTitle,
+                  },
+                  [h(KNode, { node: item.label ?? item.key })],
+                ),
+                h(
+                  'ul',
+                  {
+                    role: 'group',
+                    class: ['k-menu__group-list', ctx.classNames?.groupList],
+                    style: ctx.styles?.groupList,
+                  },
+                  [
+                    h(MenuList, {
+                      items: item.children ?? [],
+                      level: listProps.level,
+                      path: `${path}-g`,
+                      inline: listProps.inline,
+                    }),
+                  ],
+                ),
+              ],
+            ),
+          );
+          return;
+        }
         if (item.divided && index > 0) {
           nodes.push(
             h('li', {
@@ -1031,6 +1071,27 @@ const MenuList = defineComponent({
   .k-menu__sub-list.is-leaving {
     transition: none;
   }
+}
+.k-menu__group {
+  list-style: none;
+}
+.k-menu__group-title {
+  padding: var(--k-size-xs) var(--k-size-sm);
+  color: var(--k-color-text-tertiary);
+  font-size: var(--k-font-size-sm);
+  font-weight: var(--k-font-weight-strong);
+  line-height: var(--k-line-height);
+}
+.k-menu__group-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-size-xxs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-menu.is-collapsed .k-menu__group-title {
+  display: none;
 }
 .k-menu__divider {
   flex: none;

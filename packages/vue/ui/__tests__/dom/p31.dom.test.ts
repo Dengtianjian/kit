@@ -65,6 +65,30 @@ describe('KMenu 手风琴 / 图标栏', () => {
     expect(wrapper.emitted('openChange')?.at(-1)?.[0]).toEqual(['content', 'system']);
   });
 
+  test('group 渲染标题与平铺子项', () => {
+    const wrapper = mountIn(KMenu, {
+      props: {
+        mode: 'vertical',
+        items: [
+          {
+            key: 'content-group',
+            type: 'group',
+            label: '内容',
+            children: [
+              { key: 'article', label: '文章' },
+              { key: 'category', label: '分类' },
+            ],
+          },
+          { key: 'help', label: '帮助' },
+        ],
+      },
+    });
+    expect(wrapper.findAll('.k-menu__group-title').map(el => el.text())).toEqual(['内容']);
+    const group = wrapper.find('.k-menu__group');
+    expect(group.findAll('.k-menu__item')).toHaveLength(2);
+    expect(group.find('.k-menu__submenu').exists()).toBe(false);
+  });
+
   test('collapsed 直接进入图标栏', () => {
     const wrapper = mountIn(KMenu, { props: { items, collapsed: true } });
     expect(wrapper.classes()).toContain('is-collapsed');

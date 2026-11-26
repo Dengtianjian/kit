@@ -15,11 +15,16 @@ export type KMenuPart =
   | 'arrow'
   | 'subList'
   | 'popup'
-  | 'divider';
+  | 'divider'
+  | 'group'
+  | 'groupTitle'
+  | 'groupList';
 
 export interface KMenuItem {
   key: string;
   label?: VNodeChild;
+  /** group 渲染标题 + 平铺 children，不可选、不展开 */
+  type?: 'group';
   icon?: Component;
   disabled?: boolean;
   danger?: boolean;
