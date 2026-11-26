@@ -26,6 +26,7 @@
 import {
   Fragment,
   Teleport,
+  Transition,
   computed,
   defineComponent,
   getCurrentInstance,
@@ -392,6 +393,7 @@ const MenuSubmenu = defineComponent({
     const popupEl = ref<HTMLElement | null>(null);
     const popupOpen = ref(false);
     const listEl = ref<HTMLElement | null>(null);
+    const popupHeld = ref(false);
     let hoverTimer: ReturnType<typeof setTimeout> | null = null;
 
     /* 单项可覆盖展开方式：inline 菜单里的父级可改为 popup */
@@ -512,6 +514,7 @@ const MenuSubmenu = defineComponent({
 
     function openPopup(focus = false) {
       if (subProps.item.disabled) return;
+      popupHeld.value = true;
       popupOpen.value = true;
       ctx.activePopup.value = subProps.item.key;
       ctx.activePopupHeader.value = headerEl.value;
@@ -745,33 +748,48 @@ const MenuSubmenu = defineComponent({
             ],
           ),
         );
-      } else if (popupOpen.value) {
+      } else if (popupHeld.value) {
         nodes.push(
-          h(Teleport, { key: `${subProps.path}-popup-host`, to: teleportTarget.value, defer: true }, [
+          h(Teleport, { key: `${subProps.path}-popup-host`, to: teleportTarget.value }, [
             h(
-              'ul',
+              Transition,
               {
-                key: `${subProps.path}-popup`,
-                ref: popupEl,
-                id: ctx.popupId(subProps.path),
-                role: 'menu',
-                tabindex: '-1',
-                class: [...popupClasses.value, ctx.classNames?.popup],
-                style: [popupStyle.value, ctx.styles?.popup],
-                'data-k-theme': popupTheme.value,
-                'data-placement': actualPlacement.value,
-                'aria-label': typeof item.label === 'string' ? item.label : undefined,
-                onKeydown: onPopupKeydown,
-                ...onProps(popupOn),
+                name: 'k-menu-popup',
+                appear: true,
+                onAfterLeave: () => {
+                  if (!popupOpen.value) popupHeld.value = false;
+                },
               },
-              [
-                h(MenuList, {
-                  items: item.children ?? [],
-                  level: 0,
-                  path: `${subProps.path}-c`,
-                  inline: true,
-                }),
-              ],
+              {
+                default: () =>
+                  popupOpen.value
+                    ? h(
+                        'ul',
+                        {
+                          key: `${subProps.path}-popup`,
+                          ref: popupEl,
+                          id: ctx.popupId(subProps.path),
+                          role: 'menu',
+                          tabindex: '-1',
+                          class: [...popupClasses.value, ctx.classNames?.popup],
+                          style: [popupStyle.value, ctx.styles?.popup],
+                          'data-k-theme': popupTheme.value,
+                          'data-placement': actualPlacement.value,
+                          'aria-label': typeof item.label === 'string' ? item.label : undefined,
+                          onKeydown: onPopupKeydown,
+                          ...onProps(popupOn),
+                        },
+                        [
+                          h(MenuList, {
+                            items: item.children ?? [],
+                            level: 0,
+                            path: `${subProps.path}-c`,
+                            inline: true,
+                          }),
+                        ],
+                      )
+                    : null,
+              },
             ),
           ]),
         );
@@ -1053,6 +1071,39 @@ const MenuList = defineComponent({
   line-height: var(--k-line-height);
   box-shadow: var(--k-box-shadow-secondary);
   list-style: none;
+}
+/* 弹层进出场：淡入 + 轻微缩放，与其它弹层一致 */
+.k-menu-popup-enter-active {
+  animation: k-menu-popup-in var(--k-motion-duration-fast) var(--k-motion-ease-out-cubic);
+}
+.k-menu-popup-leave-active {
+  animation: k-menu-popup-out var(--k-motion-duration-fast) var(--k-motion-ease-in-cubic);
+}
+@keyframes k-menu-popup-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes k-menu-popup-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-menu-popup-enter-active,
+  .k-menu-popup-leave-active {
+    animation: none;
+  }
 }
 .k-menu__popup .k-menu__item,
 .k-menu__popup .k-menu__submenu {
