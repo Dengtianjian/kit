@@ -714,7 +714,7 @@ const MenuList = defineComponent({
 .k-menu {
   --k-menu-item-height: var(--k-control-height-lg);
   --k-menu-radius: var(--k-border-radius);
-  --k-menu-popup-min-width: 160px;
+  --k-menu-popup-min-width: 200px;
 
   display: flex;
   flex-direction: column;
@@ -764,7 +764,7 @@ const MenuList = defineComponent({
   border: 0;
   border-radius: var(--k-menu-radius);
   background: transparent;
-  color: var(--k-color-text);
+  color: var(--k-color-text-secondary);
   font: inherit;
   text-align: start;
   text-decoration: none;
@@ -782,6 +782,7 @@ const MenuList = defineComponent({
 .k-menu__item:hover:not(.is-disabled),
 .k-menu__submenu:hover:not(.is-disabled) {
   background: var(--k-color-fill-secondary);
+  color: var(--k-color-text);
 }
 .k-menu__item:focus-visible,
 .k-menu__submenu:focus-visible {
@@ -840,8 +841,11 @@ const MenuList = defineComponent({
   flex: none;
   align-items: center;
   justify-content: center;
-  font-size: 1em;
+  font-size: var(--k-font-size-lg);
   line-height: 1;
+}
+.k-menu.is-collapsed .k-menu__icon {
+  font-size: var(--k-font-size-xl);
 }
 .k-menu__label {
   flex: 1;
@@ -883,7 +887,7 @@ const MenuList = defineComponent({
   /* 弹层子菜单行高与父级菜单保持一致 */
   --k-menu-item-height: var(--k-control-height-lg);
   --k-menu-radius: var(--k-border-radius);
-  --k-menu-popup-min-width: 160px;
+  --k-menu-popup-min-width: 200px;
 
   position: fixed;
   z-index: var(--k-z-index-dropdown);
