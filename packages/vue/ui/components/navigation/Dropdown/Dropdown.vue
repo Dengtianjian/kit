@@ -314,6 +314,8 @@ function onTriggerKeydown(e: KeyboardEvent) {
   }
   if (e.key === 'Escape' && visible.value) {
     e.preventDefault();
+    /* 只关下拉，避免冒泡到抽屉 / 弹窗把宿主一起关掉 */
+    e.stopPropagation();
     setOpen(false);
   }
 }

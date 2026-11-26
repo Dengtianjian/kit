@@ -24,6 +24,7 @@ import KCountDown from '../../components/data-display/CountDown/CountDown.vue';
 import KRollingText from '../../components/other/RollingText/RollingText.vue';
 import KPopup from '../../components/overlay/Popup/Popup.vue';
 import KCenterPopup from '../../components/overlay/CenterPopup/CenterPopup.vue';
+import KDropdown from '../../components/navigation/Dropdown/Dropdown.vue';
 import KSafeArea from '../../components/layouts/SafeArea/SafeArea.vue';
 import KSignature from '../../components/data-entry/Signature/Signature.vue';
 
@@ -388,6 +389,43 @@ describe('P9 floating surfaces and feedback', () => {
     await panel.setProps({ open: false });
     await nextTick();
     expect(document.body.style.overflow).toBe('');
+  });
+
+  test('Esc closes dropdown without bubbling to the host', async () => {
+    const host = document.createElement('div');
+    const onHostKey = vi.fn();
+    host.addEventListener('keydown', onHostKey);
+    document.body.appendChild(host);
+    const wrapper = mount(KDropdown as never, {
+      props: { items: [{ key: 'a', label: 'A' }], trigger: 'click' },
+      attachTo: host,
+    });
+    wrappers.push(wrapper);
+    await nextTick();
+
+    const trigger = wrapper.find('.k-dropdown__trigger');
+    await trigger.trigger('click');
+    await nextTick();
+    expect(document.querySelector('.k-dropdown__item')).not.toBeNull();
+
+    (trigger.element as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await nextTick();
+    expect(document.querySelector('.k-dropdown__item')).toBeNull();
+    expect(onHostKey).not.toHaveBeenCalled();
+  });
+
+  test('Esc closes only the topmost popup', async () => {
+    const first = mountIn(KPopup, { props: { open: true, title: '第一层' } });
+    await nextTick();
+    await nextTick();
+    const second = mountIn(KPopup, { props: { open: true, title: '第二层' } });
+    await nextTick();
+    await nextTick();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await nextTick();
+    expect(second.emitted('update:open')?.[0]).toEqual([false]);
+    expect(first.emitted('update:open')).toBeUndefined();
   });
 
   test('CenterPopup forces center placement', async () => {

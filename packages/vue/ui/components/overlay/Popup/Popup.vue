@@ -64,6 +64,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { CSSProperties } from 'vue';
 import { usePopupHost } from '../../../composables/usePopup';
 import { lockBody, unlockBody } from '../../../utils/scrollLock';
+import { isTopOverlay, pushOverlay, removeOverlay } from '../../../utils/overlayStack';
 
 defineOptions({ name: 'KPopup' });
 
@@ -136,10 +137,9 @@ function onMask() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && open.value) {
-    event.preventDefault();
-    close();
-  }
+  if (event.key !== 'Escape' || !isTopOverlay(panelRef.value)) return;
+  event.preventDefault();
+  close();
 }
 
 watch(
@@ -150,10 +150,15 @@ watch(
     if (value) {
       window.addEventListener('keydown', onKeydown);
       await nextTick();
-      panelRef.value?.focus?.();
+      const panel = panelRef.value;
+      if (panel) {
+        pushOverlay(panel);
+        panel.focus?.();
+      }
       emit('opened');
     } else {
       window.removeEventListener('keydown', onKeydown);
+      if (panelRef.value) removeOverlay(panelRef.value);
     }
   },
   { immediate: true },
@@ -161,6 +166,7 @@ watch(
 
 onBeforeUnmount(() => {
   syncBodyLock(false);
+  if (panelRef.value) removeOverlay(panelRef.value);
   if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeydown);
 });
 
