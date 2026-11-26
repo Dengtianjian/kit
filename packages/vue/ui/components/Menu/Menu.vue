@@ -56,7 +56,7 @@ interface KMenuProps {
   mode?: KMenuMode;
   /** 多选：点击切换选中项 */
   multiple?: boolean;
-  /** 折叠态；不传则自动读父级 KLayoutSider；mode="collapsed" 会强制折叠 */
+  /** 折叠态（图标栏）；不传则自动读父级 KLayoutSider */
   collapsed?: boolean;
   /** inline 模式手风琴：同级子菜单只展开一个 */
   accordion?: boolean;
@@ -90,11 +90,7 @@ const instance = getCurrentInstance()!;
 const sider = inject(K_SIDER_KEY, undefined);
 const hasCollapsedProp = 'collapsed' in (instance.vnode.props ?? {});
 const collapsed = computed(() =>
-  props.mode === 'collapsed'
-    ? true
-    : hasCollapsedProp
-      ? Boolean(props.collapsed)
-      : Boolean(sider?.collapsed.value),
+  hasCollapsedProp ? Boolean(props.collapsed) : Boolean(sider?.collapsed.value),
 );
 const inlineTree = computed(() => props.mode === 'inline' && !collapsed.value);
 

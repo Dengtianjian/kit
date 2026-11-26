@@ -65,9 +65,8 @@ describe('KMenu 手风琴 / 图标栏', () => {
     expect(wrapper.emitted('openChange')?.at(-1)?.[0]).toEqual(['content', 'system']);
   });
 
-  test('mode="collapsed" 直接进入图标栏', () => {
-    const wrapper = mountIn(KMenu, { props: { items, mode: 'collapsed' } });
-    expect(wrapper.classes()).toContain('k-menu--collapsed');
+  test('collapsed 直接进入图标栏', () => {
+    const wrapper = mountIn(KMenu, { props: { items, collapsed: true } });
     expect(wrapper.classes()).toContain('is-collapsed');
   });
 });
