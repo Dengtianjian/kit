@@ -73,9 +73,13 @@ function update() {
     ? scroller.scrollHeight - scroller.clientHeight
     : document.documentElement.scrollHeight - window.innerHeight;
 
+  const offsetTop = props.offsetTop ?? 0;
   const next = bottomMode.value
     ? scrollTop < maxScroll - 1 && c.bottom <= viewportBottom - (props.offsetBottom ?? 0) + 0.5
-    : scrollTop > 0 && w.top <= viewportTop + (props.offsetTop ?? 0) + 0.5;
+    : scrollTop > 0
+      && w.top <= viewportTop + offsetTop + 0.5
+      /* 根节点到底后 sticky 被顶出，状态应结束 */
+      && w.bottom > viewportTop + offsetTop + c.height + 0.5;
 
   if (next !== affixed.value) {
     affixed.value = next;
