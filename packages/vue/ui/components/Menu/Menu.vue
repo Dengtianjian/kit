@@ -1129,31 +1129,35 @@ const MenuList = defineComponent({
   box-shadow: var(--k-box-shadow-secondary);
   list-style: none;
 }
-/* 弹层进出场：从上而下展开（clip-path 揭示 + 淡入） */
+/* 弹层进出场：对齐 antd 的 slide-up（scaleY 0.8 + 淡入，原点左上） */
 .k-menu-popup-enter-active {
-  animation: k-menu-popup-in var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic);
+  animation: k-menu-popup-in 0.3s cubic-bezier(0.08, 0.82, 0.17, 1) both;
 }
 .k-menu-popup-leave-active {
-  animation: k-menu-popup-out var(--k-motion-duration-fast) var(--k-motion-ease-in-cubic);
+  animation: k-menu-popup-out 0.3s cubic-bezier(0.08, 0.82, 0.17, 1) both;
 }
 @keyframes k-menu-popup-in {
-  from {
+  0% {
     opacity: 0;
-    clip-path: inset(0 0 100% 0);
+    transform: scaleY(0.8);
+    transform-origin: 0 0;
   }
-  to {
+  100% {
     opacity: 1;
-    clip-path: inset(0);
+    transform: scaleY(1);
+    transform-origin: 0 0;
   }
 }
 @keyframes k-menu-popup-out {
-  from {
+  0% {
     opacity: 1;
-    clip-path: inset(0);
+    transform: scaleY(1);
+    transform-origin: 0 0;
   }
-  to {
+  100% {
     opacity: 0;
-    clip-path: inset(0 0 100% 0);
+    transform: scaleY(0.8);
+    transform-origin: 0 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
