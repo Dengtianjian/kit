@@ -12,7 +12,13 @@
     :style="[affixStyle, styles?.root]"
     :aria-label="anchorLabel"
   >
-    <ul data-part="list" class="k-anchor__list" :class="classNames?.list" :style="styles?.list">
+    <ul
+      ref="listEl"
+      data-part="list"
+      class="k-anchor__list"
+      :class="[{ 'is-line-ready': lineReady }, classNames?.list]"
+      :style="[lineStyle, styles?.list]"
+    >
       <li
         v-for="entry in flatItems"
         :key="entry.item.key"
@@ -99,8 +105,21 @@ interface FlatEntry {
 
 const activeKey = ref('');
 const lockedKey = ref('');
+const listEl = ref<HTMLElement | null>(null);
+const lineStart = ref(0);
+const lineSize = ref(0);
+const lineReady = ref(false);
+const horizontal = computed(() => props.direction === 'horizontal');
+const lineStyle = computed<CSSProperties>(
+  () =>
+    ({
+      '--k-anchor-line-start': `${lineStart.value}px`,
+      '--k-anchor-line-size': `${lineSize.value}px`,
+    }) as CSSProperties,
+);
 let lockTimer: ReturnType<typeof setTimeout> | null = null;
 let detachScroll: (() => void) | null = null;
+let lineObserver: ResizeObserver | null = null;
 
 const flatItems = computed<FlatEntry[]>(() => {
   const out: FlatEntry[] = [];
@@ -136,6 +155,44 @@ const affixStyle = computed<CSSProperties>(() =>
 
 function indentStyle(level: number): CSSProperties {
   return { '--k-anchor-indent': `${level * 12}px` } as CSSProperties;
+}
+
+/** 高亮段跟随当前项（纵向取上下，横向取左右），覆盖当前项长度 */
+function measureLine() {
+  const list = listEl.value;
+  if (!list) return;
+  const current = list.querySelector<HTMLElement>('.k-anchor__item.is-current');
+  if (!current) {
+    lineStart.value = 0;
+    lineSize.value = 0;
+    return;
+  }
+  if (horizontal.value) {
+    lineStart.value = current.offsetLeft;
+    lineSize.value = current.offsetWidth;
+  } else {
+    lineStart.value = current.offsetTop;
+    lineSize.value = current.offsetHeight;
+  }
+
+  if (!lineReady.value) {
+    const enable = () => {
+      lineReady.value = true;
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(enable);
+    else enable();
+  }
+}
+
+function observeLine() {
+  lineObserver?.disconnect();
+  lineObserver = null;
+  const list = listEl.value;
+  if (!list || typeof ResizeObserver === 'undefined') return;
+
+  lineObserver = new ResizeObserver(() => measureLine());
+  lineObserver.observe(list);
+  list.querySelectorAll<HTMLElement>('.k-anchor__item').forEach(el => lineObserver!.observe(el));
 }
 
 function isEntryActive(entry: FlatEntry): boolean {
@@ -213,10 +270,15 @@ function onLinkClick(e: MouseEvent, item: KAnchorItem) {
   }
 }
 
+function handleResize() {
+  updateActive();
+  measureLine();
+}
+
 function attach() {
   detachScroll?.();
   detachScroll = addScrollListener(resolveScrollTarget(props.target), updateActive);
-  window.addEventListener('resize', updateActive);
+  window.addEventListener('resize', handleResize);
 }
 
 onMounted(async () => {
@@ -226,12 +288,17 @@ onMounted(async () => {
   const match = flatItems.value.find(entry => entry.item.href === hash);
   if (match) activeKey.value = match.item.key;
   updateActive();
+  await nextTick();
+  measureLine();
+  observeLine();
 });
 
 onBeforeUnmount(() => {
   detachScroll?.();
   detachScroll = null;
-  window.removeEventListener('resize', updateActive);
+  lineObserver?.disconnect();
+  lineObserver = null;
+  window.removeEventListener('resize', handleResize);
   if (lockTimer) clearTimeout(lockTimer);
 });
 
@@ -243,8 +310,24 @@ watch(
     detachScroll?.();
     detachScroll = addScrollListener(resolveScrollTarget(props.target), updateActive);
     updateActive();
+    await nextTick();
+    measureLine();
+    observeLine();
   },
   { deep: true },
+);
+
+watch(activeKey, async () => {
+  await nextTick();
+  measureLine();
+});
+
+watch(
+  () => props.direction,
+  async () => {
+    await nextTick();
+    measureLine();
+  },
 );
 
 defineSlots<{
@@ -263,31 +346,75 @@ defineSlots<{
   z-index: var(--k-z-index-affix, 10);
 }
 .k-anchor__list {
+  position: relative;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* 灰色轨道 + 跟随当前项移动的高亮段 */
+.k-anchor__list::before,
+.k-anchor__list::after {
+  position: absolute;
+  z-index: 0;
+  border-radius: 999px;
+  content: '';
+  pointer-events: none;
+}
+.k-anchor__list::before {
+  background: var(--k-color-border);
+}
+.k-anchor__list::after {
+  background: var(--k-color-primary);
+}
+.k-anchor--vertical .k-anchor__list::before {
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+}
+.k-anchor--vertical .k-anchor__list::after {
+  inset-block-start: var(--k-anchor-line-start, 0px);
+  inset-inline-start: 0;
+  width: 2px;
+  height: var(--k-anchor-line-size, 0px);
 }
 .k-anchor--horizontal .k-anchor__list {
   display: flex;
   align-items: center;
   gap: var(--k-size-sm);
-  border-block-end: var(--k-line-width) solid var(--k-color-border-secondary);
+  width: max-content;
+}
+.k-anchor--horizontal .k-anchor__list::before {
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 2px;
+}
+.k-anchor--horizontal .k-anchor__list::after {
+  inset-inline-start: var(--k-anchor-line-start, 0px);
+  inset-block-end: 0;
+  height: 2px;
+  width: var(--k-anchor-line-size, 0px);
+}
+.k-anchor__list.is-line-ready::after {
+  transition:
+    inset-block-start var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
+    inset-inline-start var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
+    height var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
+    width var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic);
 }
 .k-anchor__item {
+  position: relative;
+  z-index: 1;
   list-style: none;
 }
 .k-anchor__link {
   display: block;
   box-sizing: border-box;
-  padding: var(--k-size-xxs) var(--k-size-sm);
+  padding: var(--k-size-xs) var(--k-size-sm);
   padding-inline-start: calc(var(--k-size-sm) + var(--k-anchor-indent, 0px));
-  border-inline-start: 2px solid transparent;
   color: var(--k-color-text-secondary);
   line-height: var(--k-line-height);
   text-decoration: none;
-  transition:
-    color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
-    border-color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
+  transition: color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
 }
 .k-anchor__link:hover {
   color: var(--k-color-text);
@@ -299,15 +426,9 @@ defineSlots<{
 }
 .k-anchor--horizontal .k-anchor__link {
   padding-inline: var(--k-size-sm);
-  border-inline-start: 0;
-  border-block-end: 2px solid transparent;
+  padding-block: var(--k-size-xs) var(--k-size-sm);
 }
 .k-anchor__item.is-active > .k-anchor__link {
   color: var(--k-color-primary);
-  border-inline-start-color: var(--k-color-primary);
-}
-.k-anchor--horizontal .k-anchor__item.is-active > .k-anchor__link {
-  border-inline-start-color: transparent;
-  border-block-end-color: var(--k-color-primary);
 }
 </style>
