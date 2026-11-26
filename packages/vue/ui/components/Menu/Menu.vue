@@ -420,6 +420,7 @@ const MenuSubmenu = defineComponent({
       runCollapse(open);
     });
     const active = computed(() => ctx.hasSelected(subProps.item));
+    const triggerMode = computed(() => subProps.item.submenuTrigger ?? ctx.submenuTrigger.value);
     const popupVisible = computed(() => !inlineMode.value && popupOpen.value);
     const placement = computed<KOverlayPlacement>(() =>
       ctx.mode.value === 'horizontal' ? 'bottomLeft' : 'rightTop',
@@ -533,12 +534,12 @@ const MenuSubmenu = defineComponent({
 
     const headerOn = {
       mouseenter: () => {
-        if (!inlineMode.value && ctx.submenuTrigger.value === 'hover' && !subProps.item.disabled) {
+        if (!inlineMode.value && triggerMode.value === 'hover' && !subProps.item.disabled) {
           scheduleHover(() => openPopup(), 0.1);
         }
       },
       mouseleave: () => {
-        if (!inlineMode.value && ctx.submenuTrigger.value === 'hover') {
+        if (!inlineMode.value && triggerMode.value === 'hover') {
           scheduleHover(() => closePopup(), 0.15);
         }
       },
@@ -546,7 +547,7 @@ const MenuSubmenu = defineComponent({
     const popupOn = {
       mouseenter: () => clearHoverTimer(),
       mouseleave: () => {
-        if (ctx.submenuTrigger.value === 'hover') scheduleHover(() => closePopup(), 0.15);
+        if (triggerMode.value === 'hover') scheduleHover(() => closePopup(), 0.15);
       },
     };
 

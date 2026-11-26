@@ -31,5 +31,7 @@ export interface KMenuItem {
   external?: boolean;
   /** 本项子菜单的展开方式：默认跟随菜单，popup 改为弹层显示 */
   submenuMode?: 'inline' | 'popup';
+  /** 本项弹层触发方式；默认跟随菜单，建议整菜单统一避免混用 */
+  submenuTrigger?: 'hover' | 'click';
   children?: KMenuItem[];
 }
