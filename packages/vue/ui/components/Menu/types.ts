@@ -20,7 +20,8 @@ export type KMenuPart =
   | 'group'
   | 'groupTitle'
   | 'groupList'
-  | 'extra';
+  | 'extra'
+  | 'overflow';
 
 export interface KMenuItem {
   key: string;

@@ -37,6 +37,8 @@ import {
   inject,
   nextTick,
   onBeforeUnmount,
+  onMounted,
+  onUpdated,
   provide,
   ref,
   useId,
@@ -64,6 +66,8 @@ interface KMenuProps {
   indent?: number;
   /** 整菜单禁用 */
   disabled?: boolean;
+  /** 溢出收起：水平收进「更多」，纵向超出高度也收进「更多」 */
+  overflow?: boolean;
   /** 多选：点击切换选中项 */
   multiple?: boolean;
   /** 折叠态（图标栏）；不传则自动读父级 KLayoutSider */
@@ -82,6 +86,7 @@ const props = withDefaults(defineProps<KMenuProps>(), {
   size: 'md',
   indent: 16,
   disabled: false,
+  overflow: false,
   multiple: false,
   collapsed: undefined,
   accordion: false,
@@ -113,6 +118,12 @@ const uid = useId();
 const rootEl = ref<HTMLElement | null>(null);
 const activePopup = ref<string | null>(null);
 const activePopupHeader = ref<HTMLElement | null>(null);
+
+const MENU_OVERFLOW_KEY = '__k-menu-overflow__';
+const overflowHidden = ref<Set<string>>(new Set());
+const overflowSizes = new Map<string, number>();
+let overflowFrame: number | undefined;
+let overflowObserver: ResizeObserver | null = null;
 
 function itemId(path: string) {
   return `${uid}-item-${path || 'root'}`;
@@ -196,11 +207,109 @@ function findItemByKey(list: KMenuItem[], key: string): KMenuItem | undefined {
   return undefined;
 }
 
+function scheduleOverflowMeasure() {
+  if (overflowFrame !== undefined) return;
+  const run = () => {
+    overflowFrame = undefined;
+    measureOverflow();
+  };
+  overflowFrame =
+    typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : (window.setTimeout(run, 16) as unknown as number);
+}
+
+function measureOverflow() {
+  const el = rootEl.value;
+  if (!props.overflow) {
+    if (overflowHidden.value.size) overflowHidden.value = new Set();
+    return;
+  }
+  if (!el) return;
+  const horizontal = props.mode === 'horizontal';
+  const list = Array.from(el.children).filter(
+    (child): child is HTMLElement => child instanceof HTMLElement && Boolean(child.dataset.key),
+  );
+  const moreEl = list.find(li => li.dataset.key === MENU_OVERFLOW_KEY);
+  for (const li of list) {
+    const key = li.dataset.key;
+    if (!key || key === MENU_OVERFLOW_KEY) continue;
+    const size = horizontal ? li.offsetWidth : li.offsetHeight;
+    if (size > 0) overflowSizes.set(key, size);
+  }
+  const estimate = horizontal ? 56 : props.size === 'sm' ? 34 : props.size === 'lg' ? 42 : 38;
+  const moreSize = moreEl
+    ? horizontal
+      ? moreEl.offsetWidth
+      : moreEl.offsetHeight
+    : horizontal
+      ? 48
+      : estimate;
+  const gap = horizontal ? 0 : Number.parseFloat(getComputedStyle(el).rowGap) || 0;
+  const available = horizontal ? el.clientWidth : el.clientHeight;
+  if (!available) return;
+  const sizes = props.items.map(item => overflowSizes.get(item.key) ?? estimate);
+  const total = sizes.reduce((sum, size) => sum + size, 0) + gap * Math.max(0, props.items.length - 1);
+  let hidden = new Set<string>();
+  if (total > available) {
+    let used = 0;
+    let cut = false;
+    props.items.forEach((item, index) => {
+      if (cut) {
+        hidden.add(item.key);
+        return;
+      }
+      const size = sizes[index];
+      const extraGap = index > 0 ? gap : 0;
+      if (used + extraGap + size + gap + moreSize > available) {
+        cut = true;
+        hidden.add(item.key);
+        return;
+      }
+      used += extraGap + size;
+    });
+    if (!hidden.size) hidden = new Set<string>();
+  }
+  const current = overflowHidden.value;
+  const changed =
+    hidden.size !== current.size || [...hidden].some(key => !current.has(key));
+  if (changed) {
+    overflowHidden.value = hidden;
+    scheduleOverflowMeasure();
+  }
+}
+
+watch(
+  () => [props.items, props.mode, props.overflow, props.collapsed, props.size, props.indent],
+  scheduleOverflowMeasure,
+  { deep: true },
+);
+
+onMounted(() => {
+  if (typeof ResizeObserver !== 'undefined' && rootEl.value) {
+    overflowObserver = new ResizeObserver(() => scheduleOverflowMeasure());
+    overflowObserver.observe(rootEl.value);
+  }
+  scheduleOverflowMeasure();
+});
+
+onUpdated(scheduleOverflowMeasure);
+
+onBeforeUnmount(() => {
+  if (overflowFrame !== undefined) {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(overflowFrame);
+    else window.clearTimeout(overflowFrame);
+    overflowFrame = undefined;
+  }
+  overflowObserver?.disconnect();
+  overflowObserver = null;
+});
+
 interface KMenuContext {
   mode: ComputedRef<KMenuMode>;
   size: ComputedRef<KMenuSize>;
   indent: ComputedRef<number>;
   disabled: ComputedRef<boolean>;
+  overflowEnabled: ComputedRef<boolean>;
+  overflowHidden: Ref<Set<string>>;
   slots: Slots;
   collapsed: ComputedRef<boolean>;
   selectedKeys: Ref<string[]>;
@@ -227,6 +336,8 @@ provide(K_MENU_KEY, {
   size: computed(() => props.size),
   indent: computed(() => Math.max(0, props.indent)),
   disabled: computed(() => props.disabled),
+  overflowEnabled: computed(() => props.overflow),
+  overflowHidden,
   slots,
   collapsed,
   selectedKeys,
@@ -878,7 +989,10 @@ const MenuList = defineComponent({
     const ctx = inject(K_MENU_KEY)!;
     return () => {
       const nodes: VNode[] = [];
+      const isOverflowRoot = listProps.path === '' && ctx.overflowEnabled.value;
+      const hidden = isOverflowRoot ? ctx.overflowHidden.value : null;
       listProps.items.forEach((item, index) => {
+        if (hidden?.has(item.key)) return;
         const path = listProps.path ? `${listProps.path}-${index}` : String(index);
         if (item.type === 'group') {
           nodes.push(
@@ -886,6 +1000,7 @@ const MenuList = defineComponent({
               'li',
               {
                 key: item.key,
+                'data-key': item.key,
                 role: 'presentation',
                 class: ['k-menu__group', ctx.classNames?.group],
                 style: ctx.styles?.group,
@@ -933,7 +1048,7 @@ const MenuList = defineComponent({
         nodes.push(
           h(
             'li',
-            { key: item.key, role: 'none', class: 'k-menu__li' },
+            { key: item.key, 'data-key': item.key, role: 'none', class: 'k-menu__li' },
             [
               item.children?.length
                 ? h(MenuSubmenu, {
@@ -947,6 +1062,34 @@ const MenuList = defineComponent({
           ),
         );
       });
+      if (hidden?.size) {
+        const moreItem: KMenuItem = {
+          key: MENU_OVERFLOW_KEY,
+          label: '…',
+          title: '更多',
+          submenuMode: 'popup',
+          children: listProps.items.filter(item => hidden.has(item.key)),
+        };
+        nodes.push(
+          h(
+            'li',
+            {
+              key: MENU_OVERFLOW_KEY,
+              'data-key': MENU_OVERFLOW_KEY,
+              role: 'none',
+              class: ['k-menu__li', 'k-menu__overflow', ctx.classNames?.overflow],
+            },
+            [
+              h(MenuSubmenu, {
+                item: moreItem,
+                level: listProps.level,
+                path: `${listProps.path}-more`,
+                inline: listProps.inline,
+              }),
+            ],
+          ),
+        );
+      }
       return h(Fragment, nodes);
     };
   },
@@ -1122,6 +1265,16 @@ const MenuList = defineComponent({
   align-items: center;
   color: var(--k-color-text-tertiary);
   font-size: var(--k-font-size-sm);
+}
+/* 溢出「更多」项：居中省略号，不显示箭头 */
+.k-menu__overflow > .k-menu__submenu {
+  justify-content: center;
+}
+.k-menu__overflow .k-menu__arrow {
+  display: none;
+}
+.k-menu.is-collapsed .k-menu__overflow .k-menu__label {
+  display: block;
 }
 .k-menu__arrow {
   display: inline-flex;
