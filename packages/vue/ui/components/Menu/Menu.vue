@@ -813,6 +813,10 @@ const MenuList = defineComponent({
 .k-menu__submenu.is-open {
   background: var(--k-color-fill-secondary);
 }
+/* 子级选中时，父级只保留文字高亮，不再用展开底色 */
+.k-menu__submenu.is-open.is-active:not(:hover) {
+  background: transparent;
+}
 .k-menu__item.is-danger,
 .k-menu__submenu.is-danger {
   color: var(--k-color-error);
