@@ -351,6 +351,9 @@ defineExpose({ openAt, close });
   font-family: var(--k-font-family-mono);
   font-size: 11px;
 }
+.k-context-menu__item + .k-context-menu__item {
+  margin-block-start: 2px;
+}
 .k-context-menu__divider {
   height: 1px;
   margin: 4px 6px;

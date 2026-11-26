@@ -571,6 +571,9 @@ onBeforeUnmount(() => {
   background: var(--k-color-bg-elevated);
   box-shadow: var(--k-box-shadow-secondary);
 }
+.k-mentions__option + .k-mentions__option {
+  margin-block-start: 2px;
+}
 .k-mentions__option {
   display: flex;
   align-items: center;

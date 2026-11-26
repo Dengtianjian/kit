@@ -575,6 +575,9 @@ defineSlots<{
   background: var(--k-color-bg-elevated);
   box-shadow: var(--k-box-shadow-secondary);
 }
+.k-autocomplete__option + .k-autocomplete__option {
+  margin-block-start: 2px;
+}
 .k-autocomplete__option {
   display: flex;
   align-items: center;

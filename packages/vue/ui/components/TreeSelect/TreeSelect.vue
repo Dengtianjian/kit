@@ -609,6 +609,9 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
   padding: 0;
   overflow: auto;
 }
+.k-treeselect__row + .k-treeselect__row {
+  margin-block-start: 2px;
+}
 .k-treeselect__row {
   display: flex;
   align-items: center;

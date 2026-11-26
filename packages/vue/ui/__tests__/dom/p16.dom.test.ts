@@ -71,7 +71,8 @@ describe('KSelect 虚拟列表', () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan(40);
     const spacer = document.querySelector('.k-select__virtual') as HTMLElement;
-    expect(spacer.style.height).toBe(`${200 * 32}px`);
+    /* 32px 行高 + 2px 行间距 */
+    expect(spacer.style.height).toBe(`${200 * 34}px`);
   });
 
   test('virtual mode keeps group headers and marks their children', async () => {

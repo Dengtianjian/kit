@@ -460,6 +460,8 @@ interface KSelectRow {
 }
 const OPTION_ESTIMATE: Record<string, number> = { xs: 28, sm: 28, md: 32, lg: 36 };
 const GROUP_ESTIMATE = 26;
+/* 行间 2px 间距由 vrow 的上下内边距提供，估算高度一并加上 */
+const ROW_GAP = 2;
 
 const flatRows = computed<KSelectRow[]>(() => {
   const rows: KSelectRow[] = [];
@@ -478,10 +480,10 @@ const virtualViewport = ref(0);
 
 const virtualRowHeights = computed(() => {
   const rows = flatRows.value;
-  const estimate = OPTION_ESTIMATE[props.size] ?? 32;
+  const estimate = (OPTION_ESTIMATE[props.size] ?? 32) + ROW_GAP;
   const heights = new Array<number>(rows.length);
   for (let i = 0; i < rows.length; i++) {
-    heights[i] = virtualHeights.value[i] ?? (rows[i].type === 'group' ? GROUP_ESTIMATE : estimate);
+    heights[i] = virtualHeights.value[i] ?? (rows[i].type === 'group' ? GROUP_ESTIMATE + ROW_GAP : estimate);
   }
   return heights;
 });
@@ -1367,6 +1369,11 @@ defineExpose({ focus, blur, open: () => setOpen(true), close: () => setOpen(fals
   position: absolute;
   top: 0;
   inset-inline: 0;
+  padding-block: 1px;
+}
+.k-select__group-wrap > .k-select__option + .k-select__option,
+.k-select__group-wrap + .k-select__group-wrap {
+  margin-block-start: 2px;
 }
 /* 选项行高走紧凑弹层档（尺寸变量由 JS 随弹层注入，Teleport 不丢档） */
 .k-select__option {

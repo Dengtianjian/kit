@@ -483,6 +483,9 @@ defineExpose({ open: openPalette, close, focus: () => inputRef.value?.focus() })
   cursor: pointer;
   outline: none;
 }
+.k-command-palette__item + .k-command-palette__item {
+  margin-block-start: 2px;
+}
 .k-command-palette__item.is-active {
   background: var(--k-color-primary-bg);
   color: var(--k-color-primary-text);

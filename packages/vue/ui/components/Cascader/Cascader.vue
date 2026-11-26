@@ -652,6 +652,10 @@ defineExpose({ open: () => setOpen(true), close: () => setOpen(false) });
   border-right: var(--k-line-width) solid var(--k-color-border-secondary);
 }
 .k-cascader__column:last-child { border-right: 0; }
+.k-cascader__option + .k-cascader__option,
+.k-cascader__result + .k-cascader__result {
+  margin-block-start: 2px;
+}
 .k-cascader__option,
 .k-cascader__result {
   display: flex;

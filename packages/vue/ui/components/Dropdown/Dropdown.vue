@@ -463,6 +463,10 @@ defineSlots<{
 .k-dropdown__item.is-danger:hover:not(.is-disabled) {
   background: var(--k-color-error-bg);
 }
+.k-dropdown__item + .k-dropdown__item,
+.k-dropdown__divider + .k-dropdown__item {
+  margin-block-start: 2px;
+}
 .k-dropdown__item.is-disabled {
   color: var(--k-color-text-quaternary);
   cursor: not-allowed;
