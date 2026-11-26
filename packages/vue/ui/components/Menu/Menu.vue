@@ -55,8 +55,10 @@ interface KMenuProps {
   mode?: KMenuMode;
   /** 多选：点击切换选中项 */
   multiple?: boolean;
-  /** 折叠态；不传则自动读父级 KLayoutSider */
+  /** 折叠态；不传则自动读父级 KLayoutSider；mode="collapsed" 会强制折叠 */
   collapsed?: boolean;
+  /** inline 模式手风琴：同级子菜单只展开一个 */
+  accordion?: boolean;
   submenuTrigger?: KMenuSubmenuTrigger;
   menuLabel?: string;
   classNames?: Partial<Record<KMenuPart, string>>;
@@ -68,6 +70,7 @@ const props = withDefaults(defineProps<KMenuProps>(), {
   mode: 'inline',
   multiple: false,
   collapsed: undefined,
+  accordion: false,
   submenuTrigger: 'hover',
   menuLabel: undefined,
 });
@@ -86,7 +89,11 @@ const instance = getCurrentInstance()!;
 const sider = inject(K_SIDER_KEY, undefined);
 const hasCollapsedProp = 'collapsed' in (instance.vnode.props ?? {});
 const collapsed = computed(() =>
-  hasCollapsedProp ? Boolean(props.collapsed) : Boolean(sider?.collapsed.value),
+  props.mode === 'collapsed'
+    ? true
+    : hasCollapsedProp
+      ? Boolean(props.collapsed)
+      : Boolean(sider?.collapsed.value),
 );
 const inlineTree = computed(() => props.mode === 'inline' && !collapsed.value);
 
@@ -130,10 +137,50 @@ function selectItem(item: KMenuItem) {
   if (popupHeader) nextTick(() => popupHeader.focus());
 }
 
+function findKeyPath(list: KMenuItem[], key: string, trail: string[] = []): string[] | null {
+  for (const item of list) {
+    const next = [...trail, item.key];
+    if (item.key === key) return next;
+    if (item.children?.length) {
+      const found = findKeyPath(item.children, key, next);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function collectKeys(item: KMenuItem, out: Set<string>) {
+  out.add(item.key);
+  item.children?.forEach(child => collectKeys(child, out));
+}
+
 function toggleOpen(key: string) {
   const has = openKeys.value.includes(key);
-  openKeys.value = has ? openKeys.value.filter(item => item !== key) : [...openKeys.value, key];
+  if (has) {
+    /* 收起时连后代一起关掉，避免下次展开遗留状态 */
+    const item = findItemByKey(props.items, key);
+    const remove = new Set<string>(key ? [key] : []);
+    if (item) collectKeys(item, remove);
+    openKeys.value = openKeys.value.filter(item => !remove.has(item));
+  } else if (props.accordion) {
+    /* 手风琴：保留祖先链，同级其它开项全部收起 */
+    const path = findKeyPath(props.items, key) ?? [key];
+    openKeys.value = path;
+  } else {
+    openKeys.value = [...openKeys.value, key];
+  }
   emit('openChange', openKeys.value);
+}
+
+function findItemByKey(list: KMenuItem[], key: string): KMenuItem | undefined {
+  for (const item of list) {
+    if (item.key === key) return item;
+    if (item.children?.length) {
+      const found = findItemByKey(item.children, key);
+      if (found) return found;
+    }
+  }
+  return undefined;
 }
 
 interface KMenuContext {

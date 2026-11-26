@@ -1,7 +1,7 @@
 import type { Component, VNodeChild } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 
-export type KMenuMode = 'vertical' | 'horizontal' | 'inline';
+export type KMenuMode = 'vertical' | 'horizontal' | 'inline' | 'collapsed';
 export type KMenuSubmenuTrigger = 'hover' | 'click';
 export type KMenuPart =
   | 'root'
