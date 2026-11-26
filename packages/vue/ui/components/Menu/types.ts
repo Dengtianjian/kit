@@ -3,6 +3,7 @@ import type { RouteLocationRaw } from 'vue-router';
 
 export type KMenuMode = 'vertical' | 'horizontal' | 'inline';
 export type KMenuSubmenuTrigger = 'hover' | 'click';
+export type KMenuSize = 'sm' | 'md' | 'lg';
 export type KMenuPart =
   | 'root'
   | 'item'
@@ -18,7 +19,8 @@ export type KMenuPart =
   | 'divider'
   | 'group'
   | 'groupTitle'
-  | 'groupList';
+  | 'groupList'
+  | 'extra';
 
 export interface KMenuItem {
   key: string;
@@ -38,5 +40,9 @@ export interface KMenuItem {
   submenuMode?: 'inline' | 'popup';
   /** 本项弹层触发方式；默认跟随菜单，建议整菜单统一避免混用 */
   submenuTrigger?: 'hover' | 'click';
+  /** 行尾附加内容（数量、状态点等） */
+  extra?: VNodeChild;
+  /** 原生 title 提示；折叠态缺省用文字标题 */
+  title?: string;
   children?: KMenuItem[];
 }

@@ -5,12 +5,15 @@
     role="menu"
     :aria-label="menuLabel"
     :aria-orientation="mode === 'horizontal' ? 'horizontal' : 'vertical'"
+    :aria-disabled="disabled || undefined"
     tabindex="0"
     class="k-menu"
     :class="[
       `k-menu--${mode}`,
+      `k-menu--${size}`,
       {
         'is-collapsed': collapsed,
+        'is-disabled': disabled,
       },
       classNames?.root,
     ]"
@@ -38,8 +41,9 @@ import {
   ref,
   useId,
   watch,
+  useSlots,
 } from 'vue';
-import type { CSSProperties, Component, ComputedRef, InjectionKey, PropType, Ref, VNode } from 'vue';
+import type { CSSProperties, Component, ComputedRef, InjectionKey, PropType, Ref, Slots, VNode } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import { usePopupDismiss, useOverlayPosition, usePopupHost } from '../../composables/usePopup';
@@ -47,13 +51,19 @@ import { onProps } from '../../composables/useCustomRender';
 import { K_SIDER_KEY } from '../Layout/context';
 import { KNode } from '../../utils/vnode';
 import type { KOverlayPlacement } from '../../utils/overlay';
-import type { KMenuItem, KMenuMode, KMenuPart, KMenuSubmenuTrigger } from './types';
+import type { KMenuItem, KMenuMode, KMenuPart, KMenuSize, KMenuSubmenuTrigger } from './types';
 
 defineOptions({ name: 'KMenu' });
 
 interface KMenuProps {
   items: KMenuItem[];
   mode?: KMenuMode;
+  /** 尺寸：sm / md / lg */
+  size?: KMenuSize;
+  /** 每级缩进 px */
+  indent?: number;
+  /** 整菜单禁用 */
+  disabled?: boolean;
   /** 多选：点击切换选中项 */
   multiple?: boolean;
   /** 折叠态（图标栏）；不传则自动读父级 KLayoutSider */
@@ -69,6 +79,9 @@ interface KMenuProps {
 const props = withDefaults(defineProps<KMenuProps>(), {
   items: () => [],
   mode: 'inline',
+  size: 'md',
+  indent: 16,
+  disabled: false,
   multiple: false,
   collapsed: undefined,
   accordion: false,
@@ -78,6 +91,7 @@ const props = withDefaults(defineProps<KMenuProps>(), {
 
 const emit = defineEmits<{
   select: [key: string, item: KMenuItem];
+  itemClick: [key: string, item: KMenuItem];
   openChange: [keys: string[]];
   'update:selectedKeys': [keys: string[]];
   'update:openKeys': [keys: string[]];
@@ -86,6 +100,7 @@ const emit = defineEmits<{
 const selectedKeys = defineModel<string[]>('selectedKeys', { default: () => [] });
 const openKeys = defineModel<string[]>('openKeys', { default: () => [] });
 
+const slots = useSlots();
 const instance = getCurrentInstance()!;
 const sider = inject(K_SIDER_KEY, undefined);
 const hasCollapsedProp = 'collapsed' in (instance.vnode.props ?? {});
@@ -118,7 +133,7 @@ function hasSelected(item: KMenuItem): boolean {
 }
 
 function selectItem(item: KMenuItem) {
-  if (item.disabled) return;
+  if (props.disabled || item.disabled) return;
   if (props.multiple) {
     const set = new Set(selectedKeys.value);
     if (set.has(item.key)) set.delete(item.key);
@@ -152,6 +167,7 @@ function collectKeys(item: KMenuItem, out: Set<string>) {
 }
 
 function toggleOpen(key: string) {
+  if (props.disabled) return;
   const has = openKeys.value.includes(key);
   if (has) {
     /* 收起时连后代一起关掉，避免下次展开遗留状态 */
@@ -182,6 +198,10 @@ function findItemByKey(list: KMenuItem[], key: string): KMenuItem | undefined {
 
 interface KMenuContext {
   mode: ComputedRef<KMenuMode>;
+  size: ComputedRef<KMenuSize>;
+  indent: ComputedRef<number>;
+  disabled: ComputedRef<boolean>;
+  slots: Slots;
   collapsed: ComputedRef<boolean>;
   selectedKeys: Ref<string[]>;
   openKeys: Ref<string[]>;
@@ -192,6 +212,7 @@ interface KMenuContext {
   styles: KMenuProps['styles'];
   hasSelected: (item: KMenuItem) => boolean;
   selectItem: (item: KMenuItem) => void;
+  emitItemClick: (item: KMenuItem) => void;
   toggleOpen: (key: string) => void;
   itemId: (path: string) => string;
   submenuId: (path: string) => string;
@@ -203,6 +224,10 @@ const K_MENU_KEY: InjectionKey<KMenuContext> = Symbol('k-menu');
 
 provide(K_MENU_KEY, {
   mode: computed(() => props.mode),
+  size: computed(() => props.size),
+  indent: computed(() => Math.max(0, props.indent)),
+  disabled: computed(() => props.disabled),
+  slots,
   collapsed,
   selectedKeys,
   openKeys,
@@ -213,6 +238,7 @@ provide(K_MENU_KEY, {
   styles: props.styles,
   hasSelected,
   selectItem,
+  emitItemClick: (item: KMenuItem) => emit('itemClick', item.key, item),
   toggleOpen,
   itemId,
   submenuId,
@@ -305,12 +331,12 @@ const MenuItemNode = defineComponent({
         item.danger ? ctx.classNames?.itemDanger : undefined,
       ];
       const style = [
-        { '--k-menu-indent': `${itemProps.level * 16}px` } as CSSProperties,
+        { '--k-menu-indent': `${itemProps.level * ctx.indent.value}px` } as CSSProperties,
         ctx.styles?.item,
         active ? ctx.styles?.itemActive : undefined,
       ];
       const content = [
-        item.icon
+        item.icon || ctx.slots.icon
           ? h(
               'span',
               {
@@ -319,7 +345,9 @@ const MenuItemNode = defineComponent({
                 style: ctx.styles?.icon,
                 'aria-hidden': 'true',
               },
-              [h(item.icon)],
+              ctx.slots.icon
+                ? ctx.slots.icon({ item, level: itemProps.level, active })
+                : [h(item.icon!)],
             )
           : null,
         h(
@@ -329,8 +357,23 @@ const MenuItemNode = defineComponent({
             class: ['k-menu__label', ctx.classNames?.label],
             style: ctx.styles?.label,
           },
-          [h(KNode, { node: item.label ?? item.key })],
+          ctx.slots.label
+            ? ctx.slots.label({ item, level: itemProps.level, active })
+            : [h(KNode, { node: item.label ?? item.key })],
         ),
+        item.extra || ctx.slots.extra
+          ? h(
+              'span',
+              {
+                'data-part': 'extra',
+                class: ['k-menu__extra', ctx.classNames?.extra],
+                style: ctx.styles?.extra,
+              },
+              ctx.slots.extra
+                ? ctx.slots.extra({ item, level: itemProps.level })
+                : [h(KNode, { node: item.extra })],
+            )
+          : null,
       ];
       const common = {
         id: ctx.itemId(itemProps.path),
@@ -342,10 +385,14 @@ const MenuItemNode = defineComponent({
         class: classes,
         style,
         title:
-          ctx.collapsed.value && itemProps.level === 0 && typeof item.label === 'string'
+          item.title ??
+          (ctx.collapsed.value && itemProps.level === 0 && typeof item.label === 'string'
             ? item.label
-            : undefined,
-        onClick: () => ctx.selectItem(item),
+            : undefined),
+        onClick: () => {
+          ctx.emitItemClick(item);
+          ctx.selectItem(item);
+        },
       };
 
       if (item.disabled) {
@@ -509,7 +556,7 @@ const MenuSubmenu = defineComponent({
     }
 
     function openPopup(focus = false) {
-      if (subProps.item.disabled) return;
+      if (ctx.disabled.value || subProps.item.disabled) return;
       popupHeld.value = true;
       popupOpen.value = true;
       ctx.activePopup.value = subProps.item.key;
@@ -580,7 +627,7 @@ const MenuSubmenu = defineComponent({
 
     const headerOn = {
       mouseenter: () => {
-        if (!inlineMode.value && triggerMode.value === 'hover' && !subProps.item.disabled) {
+        if (!inlineMode.value && triggerMode.value === 'hover' && !subProps.item.disabled && !ctx.disabled.value) {
           scheduleHover(() => openPopup(), 0.1);
         }
       },
@@ -633,7 +680,7 @@ const MenuSubmenu = defineComponent({
         active.value ? ctx.classNames?.submenuActive : undefined,
       ];
       const headerStyle = [
-        { '--k-menu-indent': `${subProps.level * 16}px` } as CSSProperties,
+        { '--k-menu-indent': `${subProps.level * ctx.indent.value}px` } as CSSProperties,
         ctx.styles?.submenu,
         active.value ? ctx.styles?.submenuActive : undefined,
       ];
@@ -660,15 +707,19 @@ const MenuSubmenu = defineComponent({
           class: headerClasses,
           style: headerStyle,
           title:
-            ctx.collapsed.value && subProps.level === 0 && typeof item.label === 'string'
+            item.title ??
+            (ctx.collapsed.value && subProps.level === 0 && typeof item.label === 'string'
               ? item.label
-              : undefined,
-          onClick: onHeaderClick,
+              : undefined),
+          onClick: () => {
+            ctx.emitItemClick(item);
+            onHeaderClick();
+          },
           onKeydown: onHeaderKeydown,
           ...onProps(headerOn),
         },
         [
-          item.icon
+          item.icon || ctx.slots.icon
             ? h(
                 'span',
                 {
@@ -677,7 +728,9 @@ const MenuSubmenu = defineComponent({
                   style: ctx.styles?.icon,
                   'aria-hidden': 'true',
                 },
-                [h(item.icon)],
+                ctx.slots.icon
+                  ? ctx.slots.icon({ item, level: subProps.level, active: active.value })
+                  : [h(item.icon!)],
               )
             : null,
           h(
@@ -687,8 +740,23 @@ const MenuSubmenu = defineComponent({
               class: ['k-menu__label', ctx.classNames?.label],
               style: ctx.styles?.label,
             },
-            [h(KNode, { node: item.label ?? item.key })],
+            ctx.slots.label
+              ? ctx.slots.label({ item, level: subProps.level, active: active.value })
+              : [h(KNode, { node: item.label ?? item.key })],
           ),
+          item.extra || ctx.slots.extra
+            ? h(
+                'span',
+                {
+                  'data-part': 'extra',
+                  class: ['k-menu__extra', ctx.classNames?.extra],
+                  style: ctx.styles?.extra,
+                },
+                ctx.slots.extra
+                  ? ctx.slots.extra({ item, level: subProps.level })
+                  : [h(KNode, { node: item.extra })],
+              )
+            : null,
           h(
             'span',
             {
@@ -697,22 +765,24 @@ const MenuSubmenu = defineComponent({
               style: ctx.styles?.arrow,
               'aria-hidden': 'true',
             },
-            [
-              h(
-                'svg',
-                {
-                  viewBox: '0 0 16 16',
-                  width: '1em',
-                  height: '1em',
-                  fill: 'none',
-                  stroke: 'currentColor',
-                  'stroke-width': 1.6,
-                  'stroke-linecap': 'round',
-                  'stroke-linejoin': 'round',
-                },
-                [h('path', { d: 'M6 3.5 10.5 8 6 12.5' })],
-              ),
-            ],
+            ctx.slots.arrow
+              ? ctx.slots.arrow({ item, open: expanded })
+              : [
+                  h(
+                    'svg',
+                    {
+                      viewBox: '0 0 16 16',
+                      width: '1em',
+                      height: '1em',
+                      fill: 'none',
+                      stroke: 'currentColor',
+                      'stroke-width': 1.6,
+                      'stroke-linecap': 'round',
+                      'stroke-linejoin': 'round',
+                    },
+                    [h('path', { d: 'M6 3.5 10.5 8 6 12.5' })],
+                  ),
+                ],
           ),
         ],
       );
@@ -767,7 +837,7 @@ const MenuSubmenu = defineComponent({
                           id: ctx.popupId(subProps.path),
                           role: 'menu',
                           tabindex: '-1',
-                          class: [...popupClasses.value, ctx.classNames?.popup],
+                          class: [...popupClasses.value, `k-menu--${ctx.size.value}`, ctx.classNames?.popup],
                           style: [popupStyle.value, ctx.styles?.popup],
                           'data-k-theme': popupTheme.value,
                           'data-placement': actualPlacement.value,
@@ -887,6 +957,7 @@ const MenuList = defineComponent({
 <style>
 .k-menu {
   --k-menu-item-height: var(--k-control-height-lg);
+  --k-menu-font-size: var(--k-font-size);
   --k-menu-radius: var(--k-border-radius);
   --k-menu-popup-min-width: 200px;
 
@@ -897,10 +968,25 @@ const MenuList = defineComponent({
   padding: var(--k-size-xxs);
   list-style: none;
   color: var(--k-color-text);
-  font-size: var(--k-font-size);
+  font-size: var(--k-menu-font-size);
   line-height: var(--k-line-height);
   outline: none;
   user-select: none;
+}
+.k-menu--sm {
+  --k-menu-item-height: var(--k-control-height);
+  --k-menu-font-size: var(--k-font-size-sm);
+}
+.k-menu--lg {
+  --k-menu-item-height: calc(var(--k-control-height-lg) + var(--k-size-xxs));
+  --k-menu-font-size: var(--k-font-size-lg);
+}
+.k-menu.is-disabled {
+  opacity: 0.6;
+}
+.k-menu.is-disabled .k-menu__item,
+.k-menu.is-disabled .k-menu__submenu {
+  cursor: not-allowed;
 }
 .k-menu:focus-visible {
   box-shadow: inset 0 0 0 var(--k-control-outline-width) var(--k-control-outline);
@@ -1030,6 +1116,13 @@ const MenuList = defineComponent({
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.k-menu__extra {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--k-color-text-tertiary);
+  font-size: var(--k-font-size-sm);
+}
 .k-menu__arrow {
   display: inline-flex;
   flex: none;
@@ -1124,10 +1217,21 @@ const MenuList = defineComponent({
   background: var(--k-color-bg-elevated);
   color: var(--k-color-text);
   font-family: inherit;
-  font-size: var(--k-font-size);
+  font-size: var(--k-menu-font-size, var(--k-font-size));
   line-height: var(--k-line-height);
   box-shadow: var(--k-box-shadow-secondary);
   list-style: none;
+}
+.k-menu__popup.k-menu--sm {
+  --k-menu-item-height: var(--k-control-height);
+  --k-menu-font-size: var(--k-font-size-sm);
+}
+.k-menu__popup.k-menu--md {
+  --k-menu-item-height: var(--k-control-height-lg);
+}
+.k-menu__popup.k-menu--lg {
+  --k-menu-item-height: calc(var(--k-control-height-lg) + var(--k-size-xxs));
+  --k-menu-font-size: var(--k-font-size-lg);
 }
 /* 弹层进出场：对齐 antd 的 slide-up（scaleY 0.8 + 淡入，原点左上） */
 .k-menu-popup-enter-active {
