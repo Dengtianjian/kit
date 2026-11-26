@@ -880,7 +880,8 @@ const MenuList = defineComponent({
   margin: 0 var(--k-size-xs);
 }
 .k-menu__popup {
-  --k-menu-item-height: var(--k-popup-item-height);
+  /* 弹层子菜单行高与父级菜单保持一致 */
+  --k-menu-item-height: var(--k-control-height-lg);
   --k-menu-radius: var(--k-border-radius);
   --k-menu-popup-min-width: 160px;
 
