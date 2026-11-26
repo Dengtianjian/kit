@@ -1239,9 +1239,36 @@ const MenuList = defineComponent({
   justify-content: center;
   padding-inline: 0;
 }
+/* 对齐 naive-ui：文字/箭头淡出并脱离布局，图标淡入居中 */
 .k-menu.is-collapsed .k-menu__label,
-.k-menu.is-collapsed .k-menu__arrow {
-  display: none;
+.k-menu.is-collapsed .k-menu__arrow,
+.k-menu.is-collapsed .k-menu__extra,
+.k-menu.is-collapsed .k-menu__group-title {
+  position: absolute;
+  inset-inline-start: var(--k-size-sm);
+  opacity: 0;
+  pointer-events: none;
+}
+.k-menu__label {
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.k-menu__arrow {
+  transition:
+    color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
+    transform var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
+    opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.k-menu__item,
+.k-menu__submenu {
+  transition:
+    background var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
+    color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
+    padding-inline 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.k-menu__icon {
+  transition:
+    font-size 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
 }
 .k-menu__icon {
   display: inline-flex;
@@ -1282,7 +1309,6 @@ const MenuList = defineComponent({
   align-items: center;
   margin-inline-start: auto;
   color: var(--k-color-text-tertiary);
-  transition: transform var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
 }
 .k-menu__submenu.is-open .k-menu__arrow {
   transform: rotate(90deg);

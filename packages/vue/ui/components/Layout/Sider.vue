@@ -185,7 +185,8 @@ defineSlots<{
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: width var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic);
+  /* 对齐 naive-ui：宽度 0.3s cubic-bezier(.4,0,.2,1) */
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .k-layout-sider.is-collapsed {
   width: var(--k-layout-sider-collapsed-width, 64px);
