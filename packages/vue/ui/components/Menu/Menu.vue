@@ -1129,9 +1129,9 @@ const MenuList = defineComponent({
   box-shadow: var(--k-box-shadow-secondary);
   list-style: none;
 }
-/* 弹层进出场：淡入 + 轻微缩放，与其它弹层一致 */
+/* 弹层进出场：从上而下展开（clip-path 揭示 + 淡入） */
 .k-menu-popup-enter-active {
-  animation: k-menu-popup-in var(--k-motion-duration-fast) var(--k-motion-ease-out-cubic);
+  animation: k-menu-popup-in var(--k-motion-duration-mid) var(--k-motion-ease-out-cubic);
 }
 .k-menu-popup-leave-active {
   animation: k-menu-popup-out var(--k-motion-duration-fast) var(--k-motion-ease-in-cubic);
@@ -1139,21 +1139,21 @@ const MenuList = defineComponent({
 @keyframes k-menu-popup-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    clip-path: inset(0 0 100% 0);
   }
   to {
     opacity: 1;
-    transform: none;
+    clip-path: inset(0);
   }
 }
 @keyframes k-menu-popup-out {
   from {
     opacity: 1;
-    transform: none;
+    clip-path: inset(0);
   }
   to {
     opacity: 0;
-    transform: scale(0.96);
+    clip-path: inset(0 0 100% 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
