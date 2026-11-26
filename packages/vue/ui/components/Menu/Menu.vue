@@ -375,31 +375,38 @@ const MenuSubmenu = defineComponent({
         listVisible.value = open;
         return;
       }
+      el.classList.remove('is-entering', 'is-leaving');
       if (open) {
         listVisible.value = true;
         await nextTick();
-        el.style.height = '0px';
+        el.style.maxHeight = '0px';
+        el.style.opacity = '0';
         el.style.marginBlockStart = '0px';
-        el.classList.add('is-collapsing');
+        el.classList.add('is-entering');
         void el.offsetHeight;
-        el.style.height = `${el.scrollHeight}px`;
+        el.style.maxHeight = `${el.scrollHeight}px`;
+        el.style.opacity = '1';
         el.style.marginBlockStart = '';
         collapseTimer = setTimeout(() => {
-          el.classList.remove('is-collapsing');
-          el.style.height = '';
+          el.classList.remove('is-entering');
+          el.style.maxHeight = '';
+          el.style.opacity = '';
           el.style.marginBlockStart = '';
           collapseTimer = undefined;
         }, collapseDuration(el));
       } else {
-        el.classList.add('is-collapsing');
-        el.style.height = `${el.offsetHeight}px`;
+        el.classList.add('is-leaving');
+        el.style.maxHeight = `${el.offsetHeight}px`;
+        el.style.opacity = '1';
         el.style.marginBlockStart = getComputedStyle(el).marginBlockStart;
         void el.offsetHeight;
-        el.style.height = '0px';
+        el.style.maxHeight = '0px';
+        el.style.opacity = '0';
         el.style.marginBlockStart = '0px';
         collapseTimer = setTimeout(() => {
-          el.classList.remove('is-collapsing');
-          el.style.height = '';
+          el.classList.remove('is-leaving');
+          el.style.maxHeight = '';
+          el.style.opacity = '';
           el.style.marginBlockStart = '';
           listVisible.value = false;
           collapseTimer = undefined;
@@ -937,16 +944,27 @@ const MenuList = defineComponent({
   padding: 0;
   list-style: none;
 }
-/* 展开/收起的高度过渡（naive-ui 同款折叠效果），动画期间不接收点击 */
-.k-menu__sub-list.is-collapsing {
+/* 展开/收起：对齐 naive-ui fade-in-height-expand（max-height + opacity + 间距） */
+.k-menu__sub-list.is-entering,
+.k-menu__sub-list.is-leaving {
   overflow: hidden;
   pointer-events: none;
+}
+.k-menu__sub-list.is-entering {
   transition:
-    height var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
-    margin-block-start var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic);
+    max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.3s cubic-bezier(0.4, 0, 1, 1),
+    margin-block-start 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.k-menu__sub-list.is-leaving {
+  transition:
+    max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.3s cubic-bezier(0, 0, 0.2, 1),
+    margin-block-start 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .k-menu__sub-list.is-collapsing {
+  .k-menu__sub-list.is-entering,
+  .k-menu__sub-list.is-leaving {
     transition: none;
   }
 }
