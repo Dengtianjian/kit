@@ -1,5 +1,5 @@
 <template>
-  <Teleport :to="teleportTarget">
+  <Teleport :to="teleportTarget" :disabled="!teleport || inGroup">
     <div
         ref="rootRef"
         data-part="root"
@@ -92,14 +92,15 @@
           {{ badgeView.text }}
         </span>
       </component>
-    </div>
+      </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CSSProperties, Component } from 'vue';
 import { usePopupHost } from '../../../composables/usePopup';
+import { K_FLOAT_BUTTON_GROUP_KEY } from './context';
 
 defineOptions({ name: 'KFloatButton' });
 
@@ -151,6 +152,8 @@ interface KFloatButtonProps {
   gap?: number;
   disabled?: boolean;
   safeArea?: boolean;
+  /** 传送到 popup 容器；false 时原地渲染 */
+  teleport?: boolean;
   ariaLabel?: string;
   menuAriaLabel?: string;
   classNames?: Partial<Record<FloatButtonPart, string>>;
@@ -177,6 +180,7 @@ const props = withDefaults(defineProps<KFloatButtonProps>(), {
   gap: undefined,
   disabled: false,
   safeArea: true,
+  teleport: true,
   ariaLabel: '快捷操作',
   menuAriaLabel: '快捷操作菜单',
 });
@@ -191,6 +195,8 @@ const emit = defineEmits<{
 
 const coordinate = defineModel<KFloatButtonCoordinate | null>('coordinate', { default: null });
 const { teleportTarget, popupTheme } = usePopupHost();
+const group = inject(K_FLOAT_BUTTON_GROUP_KEY, null);
+const inGroup = computed(() => Boolean(group));
 const rootRef = ref<HTMLElement | null>(null);
 const buttonRef = ref<HTMLElement | null>(null);
 const isOpen = ref(false);
@@ -231,6 +237,7 @@ const offsets = computed<[number, number]>(() =>
 const effectiveGap = computed(() => props.gap ?? offsets.value[0]);
 
 const placement = computed<KFloatButtonPosition>(() => {
+  if (group) return group.position.value;
   if (!pos.value) return props.position;
   const centerX = pos.value.x + buttonSize.value.width / 2;
   const centerY = pos.value.y + (buttonSize.value.height || buttonSize.value.width) / 2;
@@ -248,6 +255,7 @@ function clampCoordinate(value: KFloatButtonCoordinate): KFloatButtonCoordinate 
 }
 
 const rootStyle = computed<CSSProperties>(() => {
+  if (inGroup.value) return { position: 'relative' };
   const [x, y] = offsets.value;
   const style: CSSProperties = { position: 'fixed', zIndex: 'var(--k-z-index-float-button)' };
   if (pos.value) {

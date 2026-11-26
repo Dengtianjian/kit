@@ -1,7 +1,7 @@
 # K UI 组件对照清单
 
 > 更新：2026-11-26
-> P1–P9 已落地 120 个基础组件；另有 2 个二次封装组件（`KRouterTabs` / `KRouterMenu`）。
+> P1–P9 已落地 119 个基础组件；另有 4 个二次封装组件（`KRouterTabs` / `KRouterMenu` / `KFloatButtonBackTop` / `KFloatButtonGroup`）。
 > `✓` = kit 已落地且有文档页；`☐` = 未落地。
 
 ## 参考组件库
@@ -62,6 +62,8 @@
 | ✓ | `KKbd` | Kbd | Nuxt UI；P8 组合键 + 平台映射 |
 | ✓ | `KChart` | Chart | Nuxt UI；P7 零依赖 SVG + `#chart` 插槽 |
 | ✓ | `KFloatButton` | FloatButton | Ant Design、Ant Design Mobile；P8 四角 + 菜单 |
+| ✓ | `KFloatButtonBackTop` | FloatButton.BackTop | 二次封装；回到顶部预设 |
+| ✓ | `KFloatButtonGroup` | FloatButton.Group | 二次封装；常驻堆叠容器 |
 
 ## 表单与录入
 
@@ -123,7 +125,6 @@
 | ✓ | `KMenu` | Menu / Sidebar | Ant Design、Nuxt UI；Vant 部分覆盖 |
 | ✓ | `KRouterMenu` | Menu + vue-router（组合） | 二次封装；路由表生成菜单 |
 | ✓ | `KAnchor` | Anchor | Ant Design、Nuxt UI |
-| ✓ | `KBackTop` | BackTop | Ant Design、Vant |
 | ✓ | `KAffix` | Affix / Sticky | Ant Design、Vant |
 | ✓ | `KNavBar` | NavBar | Ant Design Mobile、Vant |
 | ✓ | `KTabBar` | TabBar / Tabbar | Ant Design Mobile、Vant |

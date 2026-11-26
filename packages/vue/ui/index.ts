@@ -88,7 +88,6 @@ export { default as KDropdown } from "./components/navigation/Dropdown/Dropdown.
 export { default as KMenu } from "./components/navigation/Menu/Menu.vue";
 export { default as KRouterMenu } from "./components/navigation/RouterMenu/RouterMenu.vue";
 export { default as KAffix } from "./components/layouts/Affix/Affix.vue";
-export { default as KBackTop } from "./components/layouts/BackTop/BackTop.vue";
 export { default as KAnchor } from "./components/navigation/Anchor/Anchor.vue";
 export { default as KDrawer } from "./components/feedback/Drawer/Drawer.vue";
 export { default as KNavBar } from "./components/navigation/NavBar/NavBar.vue";
@@ -143,6 +142,8 @@ export { default as KWatermark } from "./components/layouts/Watermark/Watermark.
 export { default as KMasonry } from "./components/data-display/Masonry/Masonry.vue";
 export { default as KTour } from "./components/feedback/Tour/Tour.vue";
 export { default as KFloatButton } from "./components/other/FloatButton/FloatButton.vue";
+export { default as KFloatButtonGroup } from "./components/other/FloatButton/FloatButtonGroup.vue";
+export { default as KFloatButtonBackTop } from "./components/other/FloatButton/FloatButtonBackTop.vue";
 export { default as KBorderBeam } from "./components/other/BorderBeam/BorderBeam.vue";
 export { default as KListbox } from "./components/data-display/Listbox/Listbox.vue";
 export { default as KCalendar } from "./components/data-entry/Calendar/Calendar.vue";
@@ -198,6 +199,7 @@ export type {
   KFloatButtonShape,
   KFloatButtonType,
 } from "./components/other/FloatButton/FloatButton.vue";
+export type { KFloatButtonBackTopOptions } from "./components/other/FloatButton/FloatButtonBackTop.vue";
 export type { KListboxOption, KListboxSize } from "./components/data-display/Listbox/Listbox.vue";
 export type {
   KCalendarType,
