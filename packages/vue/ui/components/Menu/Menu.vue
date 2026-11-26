@@ -344,11 +344,72 @@ const MenuSubmenu = defineComponent({
     const headerEl = ref<HTMLElement | null>(null);
     const popupEl = ref<HTMLElement | null>(null);
     const popupOpen = ref(false);
+    const listEl = ref<HTMLElement | null>(null);
     let hoverTimer: ReturnType<typeof setTimeout> | null = null;
 
     const inlineOpen = computed(
       () => subProps.inline && ctx.openKeys.value.includes(subProps.item.key),
     );
+    /* 展开/收起用高度过渡（naive-ui 折叠效果），DOM 保留 */
+    const listVisible = ref(inlineOpen.value);
+    let collapseTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function clearCollapseTimer() {
+      if (collapseTimer !== undefined) {
+        clearTimeout(collapseTimer);
+        collapseTimer = undefined;
+      }
+    }
+
+    function collapseDuration(el: HTMLElement) {
+      const raw = getComputedStyle(el).transitionDuration.split(',')[0]?.trim() ?? '';
+      const value = Number.parseFloat(raw);
+      if (!Number.isFinite(value)) return 200;
+      return raw.endsWith('ms') ? value : value * 1000;
+    }
+
+    async function runCollapse(open: boolean) {
+      clearCollapseTimer();
+      const el = listEl.value;
+      if (!el) {
+        listVisible.value = open;
+        return;
+      }
+      if (open) {
+        listVisible.value = true;
+        await nextTick();
+        el.style.height = '0px';
+        el.style.marginBlockStart = '0px';
+        el.classList.add('is-collapsing');
+        void el.offsetHeight;
+        el.style.height = `${el.scrollHeight}px`;
+        el.style.marginBlockStart = '';
+        collapseTimer = setTimeout(() => {
+          el.classList.remove('is-collapsing');
+          el.style.height = '';
+          el.style.marginBlockStart = '';
+          collapseTimer = undefined;
+        }, collapseDuration(el));
+      } else {
+        el.classList.add('is-collapsing');
+        el.style.height = `${el.offsetHeight}px`;
+        el.style.marginBlockStart = getComputedStyle(el).marginBlockStart;
+        void el.offsetHeight;
+        el.style.height = '0px';
+        el.style.marginBlockStart = '0px';
+        collapseTimer = setTimeout(() => {
+          el.classList.remove('is-collapsing');
+          el.style.height = '';
+          el.style.marginBlockStart = '';
+          listVisible.value = false;
+          collapseTimer = undefined;
+        }, collapseDuration(el));
+      }
+    }
+
+    watch(inlineOpen, open => {
+      runCollapse(open);
+    });
     const active = computed(() => ctx.hasSelected(subProps.item));
     const popupVisible = computed(() => !subProps.inline && popupOpen.value);
     const placement = computed<KOverlayPlacement>(() =>
@@ -500,6 +561,7 @@ const MenuSubmenu = defineComponent({
     }
 
     onBeforeUnmount(() => clearHoverTimer());
+    onBeforeUnmount(() => clearCollapseTimer());
 
     return () => {
       const item = subProps.item;
@@ -607,11 +669,12 @@ const MenuSubmenu = defineComponent({
             'ul',
             {
               key: `${subProps.path}-sublist`,
+              ref: listEl,
               id: ctx.submenuListId(subProps.path),
               role: 'group',
               class: ['k-menu__sub-list', ctx.classNames?.subList],
               style: [
-                { display: inlineOpen.value ? undefined : 'none' } as CSSProperties,
+                { display: listVisible.value ? undefined : 'none' } as CSSProperties,
                 ctx.styles?.subList,
               ],
             },
@@ -726,6 +789,7 @@ const MenuList = defineComponent({
   font-size: var(--k-font-size);
   line-height: var(--k-line-height);
   outline: none;
+  user-select: none;
 }
 .k-menu:focus-visible {
   box-shadow: inset 0 0 0 var(--k-control-outline-width) var(--k-control-outline);
@@ -872,6 +936,19 @@ const MenuList = defineComponent({
   margin-block-start: var(--k-size-xxs);
   padding: 0;
   list-style: none;
+}
+/* 展开/收起的高度过渡（naive-ui 同款折叠效果），动画期间不接收点击 */
+.k-menu__sub-list.is-collapsing {
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    height var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic),
+    margin-block-start var(--k-motion-duration-mid) var(--k-motion-ease-in-out-cubic);
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-menu__sub-list.is-collapsing {
+    transition: none;
+  }
 }
 .k-menu__divider {
   flex: none;
