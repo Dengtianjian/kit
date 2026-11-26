@@ -796,6 +796,11 @@ const MenuList = defineComponent({
 .k-menu__submenu.is-active {
   color: var(--k-color-primary);
 }
+/* 选中项（含子级命中时的父级）hover 仍保持高亮文字 */
+.k-menu__item.is-active:hover:not(.is-disabled),
+.k-menu__submenu.is-active:hover:not(.is-disabled) {
+  color: var(--k-color-primary);
+}
 .k-menu--horizontal .k-menu__item.is-active,
 .k-menu--horizontal .k-menu__submenu.is-active {
   background: transparent;
@@ -810,13 +815,7 @@ const MenuList = defineComponent({
   background: var(--k-color-primary);
   content: '';
 }
-.k-menu__submenu.is-open {
-  background: var(--k-color-fill-secondary);
-}
-/* 子级选中时，父级只保留文字高亮，不再用展开底色 */
-.k-menu__submenu.is-open.is-active:not(:hover) {
-  background: transparent;
-}
+/* 展开的父级不铺底色；hover / 子级选中只体现在文字与临时背景上 */
 .k-menu__item.is-danger,
 .k-menu__submenu.is-danger {
   color: var(--k-color-error);
