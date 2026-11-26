@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import KDateRangePicker from '../../components/DateRangePicker/DateRangePicker.vue';
+import KDateRangePicker from '../../components/data-entry/DateRangePicker/DateRangePicker.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

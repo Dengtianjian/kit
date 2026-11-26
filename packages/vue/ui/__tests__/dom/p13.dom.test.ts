@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h } from 'vue';
-import KFlex from '../../components/Flex/Flex.vue';
+import KFlex from '../../components/layouts/Flex/Flex.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { h, nextTick } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
-import KModal from '../../components/Modal/Modal.vue';
-import KButton from '../../components/Button/Button.vue';
+import KModal from '../../components/feedback/Modal/Modal.vue';
+import KButton from '../../components/general/Button/Button.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

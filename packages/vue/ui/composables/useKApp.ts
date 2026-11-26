@@ -1,9 +1,9 @@
 import { inject, provide } from 'vue';
 import type { InjectionKey, Ref } from 'vue';
-import type { KModalApi } from '../components/Modal/service';
-import type { KMessageApi } from '../components/Message/service';
-import type { KNotificationApi } from '../components/Notification/service';
-import type { KDrawerApi } from '../components/Drawer/service';
+import type { KModalApi } from '../components/feedback/Modal/service';
+import type { KMessageApi } from '../components/feedback/Message/service';
+import type { KNotificationApi } from '../components/feedback/Notification/service';
+import type { KDrawerApi } from '../components/feedback/Drawer/service';
 
 /**
  * KApp 注入面（规格 docs site /vue/ui/components/app.md）：

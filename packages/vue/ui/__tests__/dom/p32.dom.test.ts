@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import KMenu from '../../components/Menu/Menu.vue';
-import type { KMenuItem } from '../../components/Menu/types';
+import KMenu from '../../components/navigation/Menu/Menu.vue';
+import type { KMenuItem } from '../../components/navigation/Menu/types';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createMessageService } from '../../components/Message/service';
+import { createMessageService } from '../../components/feedback/Message/service';
 
 describe('message.promise', () => {
   test('shows loading then updates to success with the resolved value', async () => {

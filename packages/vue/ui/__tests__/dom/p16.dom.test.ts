@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
-import KSelect from '../../components/Select/Select.vue';
+import KSelect from '../../components/data-entry/Select/Select.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

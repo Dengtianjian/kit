@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h } from 'vue';
-import KButton from '../../components/Button/Button.vue';
+import KButton from '../../components/general/Button/Button.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

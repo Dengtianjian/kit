@@ -1,20 +1,20 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h } from 'vue';
-import KSelect from '../../components/Select/Select.vue';
-import KDatePicker from '../../components/DatePicker/DatePicker.vue';
-import KDateRangePicker from '../../components/DateRangePicker/DateRangePicker.vue';
-import KAutoComplete from '../../components/AutoComplete/AutoComplete.vue';
-import KTimePicker from '../../components/TimePicker/TimePicker.vue';
-import KCascader from '../../components/Cascader/Cascader.vue';
-import KTreeSelect from '../../components/TreeSelect/TreeSelect.vue';
-import KMentions from '../../components/Mentions/Mentions.vue';
-import KInputTags from '../../components/InputTags/InputTags.vue';
-import KPinInput from '../../components/PinInput/PinInput.vue';
-import KSearchBar from '../../components/SearchBar/SearchBar.vue';
-import KForm from '../../components/Form/Form.vue';
-import KFormItem from '../../components/Form/FormItem.vue';
-import KInput from '../../components/Input/Input.vue';
+import KSelect from '../../components/data-entry/Select/Select.vue';
+import KDatePicker from '../../components/data-entry/DatePicker/DatePicker.vue';
+import KDateRangePicker from '../../components/data-entry/DateRangePicker/DateRangePicker.vue';
+import KAutoComplete from '../../components/data-entry/AutoComplete/AutoComplete.vue';
+import KTimePicker from '../../components/data-entry/TimePicker/TimePicker.vue';
+import KCascader from '../../components/data-entry/Cascader/Cascader.vue';
+import KTreeSelect from '../../components/data-entry/TreeSelect/TreeSelect.vue';
+import KMentions from '../../components/data-entry/Mentions/Mentions.vue';
+import KInputTags from '../../components/data-entry/InputTags/InputTags.vue';
+import KPinInput from '../../components/data-entry/PinInput/PinInput.vue';
+import KSearchBar from '../../components/data-entry/SearchBar/SearchBar.vue';
+import KForm from '../../components/data-entry/Form/Form.vue';
+import KFormItem from '../../components/data-entry/Form/FormItem.vue';
+import KInput from '../../components/data-entry/Input/Input.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

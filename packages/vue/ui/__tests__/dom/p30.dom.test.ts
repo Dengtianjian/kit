@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import KTabs from '../../components/Tabs/Tabs.vue';
-import KTabPane from '../../components/Tabs/TabPane.vue';
+import KRouterTabs from '../../components/navigation/RouterTabs/RouterTabs.vue';
+import KRouterMenu from '../../components/navigation/RouterMenu/RouterMenu.vue';
+import { buildMenusFromOptions, buildMenusFromRoutes } from '../../components/navigation/RouterMenu/route-menu';
 
 const wrappers: ReturnType<typeof mount>[] = [];
+const Blank = { setup: () => () => null };
 
 function mountIn(component: unknown, options: Parameters<typeof mount>[1] = {}) {
   const wrapper = mount(component as never, { attachTo: document.body, ...options });
@@ -12,153 +15,240 @@ function mountIn(component: unknown, options: Parameters<typeof mount>[1] = {}) 
   return wrapper;
 }
 
-afterEach(() => {
-  wrappers.splice(0).forEach(wrapper => wrapper.unmount());
-  document.body.innerHTML = '';
-});
-
-const Blank = { template: '<span />' };
-
 function makeRouter() {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: Blank },
-      { path: '/basic', name: 'basic', component: Blank },
-      { path: '/security', name: 'security', component: Blank },
-      { path: '/basic/detail', name: 'basicDetail', component: Blank },
-      { path: '/disabled', name: 'disabled', component: Blank },
-      { path: '/other', name: 'other', component: Blank },
+      {
+        path: '/',
+        component: Blank,
+        children: [
+          { path: 'dashboard', name: 'dashboard', component: Blank, meta: { title: '总览' } },
+          { path: 'basic', name: 'basic', component: Blank, meta: { title: '基础设置' } },
+          {
+            path: 'settings',
+            name: 'settings',
+            component: Blank,
+            meta: { title: '设置' },
+            children: [
+              { path: 'profile', name: 'settingsProfile', component: Blank, meta: { title: '个人资料' } },
+              { path: 'security', name: 'settingsSecurity', component: Blank, meta: { title: '安全' } },
+            ],
+          },
+          { path: 'basic/detail', name: 'basicDetail', component: Blank },
+          { path: 'other', name: 'other', component: Blank },
+        ],
+      },
     ],
   });
 }
 
-const items = [
-  { name: 'basic', label: '基础', match: ['basicDetail'] },
-  { name: 'security', label: '安全' },
-  { name: 'disabled', label: '禁用', disabled: true },
-];
-
-async function mountRouterTabs(initial = 'basic', extra: Record<string, unknown> = {}) {
+async function mountTabs(initial = 'dashboard', extra: Record<string, unknown> = {}) {
   const router = makeRouter();
   await router.push({ name: initial });
   await router.isReady();
-  const wrapper = mountIn(KTabs, {
-    props: { router: true, items, ...extra },
+  const wrapper = mountIn(KRouterTabs, {
+    props: {
+      items: [
+        { name: 'dashboard', label: '总览' },
+        { name: 'basic', label: '基础设置', match: ['basicDetail'] },
+        { name: 'settings', label: '设置' },
+      ],
+      ...extra,
+    },
     global: { plugins: [router] },
   });
   await flushPromises();
   return { wrapper, router };
 }
 
-const activeText = (wrapper: ReturnType<typeof mount>) =>
-  wrapper.find('.k-tabs__tab.is-active').text();
+afterEach(() => {
+  wrappers.splice(0).forEach(wrapper => wrapper.unmount());
+  document.body.innerHTML = '';
+});
 
-describe('KTabs router 模式', () => {
-  test('初始高亮当前路由，点击切换并 push', async () => {
-    const { wrapper, router } = await mountRouterTabs('security');
-    expect(activeText(wrapper)).toBe('安全');
+describe('KRouterTabs', () => {
+  test('激活项跟随路由，子路由归到父页签', async () => {
+    const { wrapper, router } = await mountTabs('settings');
+    expect(wrapper.find('.k-tabs__tab.is-active .k-tabs__label').text()).toBe('设置');
 
-    await wrapper.findAll('.k-tabs__trigger')[0]!.trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe('basic');
-    expect(activeText(wrapper)).toBe('基础');
-    expect(wrapper.emitted('change')?.at(-1)?.[0]).toBe('basic');
-  });
-
-  test('子路由归父页签，未命中保持上一个，禁用不跳转', async () => {
-    const { wrapper, router } = await mountRouterTabs('basic');
     await router.push({ name: 'basicDetail' });
     await flushPromises();
-    expect(activeText(wrapper)).toBe('基础');
-
-    await router.push({ name: 'other' });
-    await flushPromises();
-    expect(activeText(wrapper)).toBe('基础');
-
-    await wrapper.findAll('.k-tabs__trigger')[2]!.trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe('other');
+    expect(wrapper.find('.k-tabs__tab.is-active .k-tabs__label').text()).toBe('基础设置');
   });
 
-  test('routerMode=replace 走 replace', async () => {
-    const { wrapper, router } = await mountRouterTabs('basic', { routerMode: 'replace' });
-    const replaceSpy = vi.spyOn(router, 'replace');
-    await wrapper.findAll('.k-tabs__trigger')[1]!.trigger('click');
-    await flushPromises();
-    expect(replaceSpy).toHaveBeenCalled();
-    expect(router.currentRoute.value.name).toBe('security');
-  });
-
-  test('导航守卫拦截时页签与路由都保持不动', async () => {
-    const { wrapper, router } = await mountRouterTabs('basic');
-    router.beforeEach(to => (to.name === 'security' ? false : true));
-    await wrapper.findAll('.k-tabs__trigger')[1]!.trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe('basic');
-    expect(activeText(wrapper)).toBe('基础');
-  });
-
-  test('根路径保持 / 时也能按路由 name 命中', async () => {
+  test('首次渲染即命中当前路由', async () => {
     const router = makeRouter();
-    await router.push({ name: 'home' });
+    await router.push({ name: 'settings' });
     await router.isReady();
-    const wrapper = mountIn(KTabs, {
+    const wrapper = mountIn(KRouterTabs, {
       props: {
-        router: true,
         items: [
-          { name: 'basic', label: '基础' },
-          { name: 'home', label: '首页' },
+          { name: 'dashboard', label: '总览' },
+          { name: 'basic', label: '基础设置' },
+          { name: 'settings', label: '设置' },
         ],
       },
       global: { plugins: [router] },
     });
-    await flushPromises();
-    expect(activeText(wrapper)).toBe('首页');
+
+    /* 不等待 nextTick / mounted，直接看首次渲染结果 */
+    expect(wrapper.find('.k-tabs__tab.is-active .k-tabs__label').text()).toBe('设置');
   });
 
-  test('KTabPane 模式首次打开也能按路由命中', async () => {
+  test('点击页签导航，change 在路由切换后触发', async () => {
+    const { wrapper, router } = await mountTabs('dashboard');
+    expect(wrapper.emitted('change')).toBeUndefined();
+
+    await wrapper.findAll('.k-tabs__trigger')[2]!.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('settings');
+    expect(wrapper.find('.k-tabs__tab.is-active .k-tabs__label').text()).toBe('设置');
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toBe('settings');
+  });
+
+  test('未命中页签的路由保持上一个激活项', async () => {
+    const { wrapper, router } = await mountTabs('dashboard');
+    await router.push({ name: 'other' });
+    await flushPromises();
+    expect(wrapper.find('.k-tabs__tab.is-active .k-tabs__label').text()).toBe('总览');
+  });
+
+  test('导航被守卫拦下时页签不动', async () => {
+    const { wrapper, router } = await mountTabs('dashboard');
+    router.beforeEach(to => (to.name === 'settings' ? false : true));
+
+    await wrapper.findAll('.k-tabs__trigger')[2]!.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('dashboard');
+    expect(wrapper.find('.k-tabs__tab.is-active .k-tabs__label').text()).toBe('总览');
+    expect(wrapper.emitted('change')).toBeUndefined();
+  });
+
+  test('routerMode=replace 走 replace', async () => {
+    const { wrapper, router } = await mountTabs('dashboard', { routerMode: 'replace' });
+    const replaceSpy = vi.spyOn(router, 'replace');
+
+    await wrapper.findAll('.k-tabs__trigger')[1]!.trigger('click');
+    await flushPromises();
+    expect(replaceSpy).toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe('basic');
+  });
+
+  test('items 默认标题正常渲染（不因插槽转发丢失）', async () => {
+    const { wrapper } = await mountTabs('dashboard');
+    expect(wrapper.findAll('.k-tabs__label').map(node => node.text())).toEqual(['总览', '基础设置', '设置']);
+  });
+});
+
+async function mountMenu(props: Record<string, unknown>, initial = 'dashboard') {
+  const router = makeRouter();
+  await router.push({ name: initial });
+  await router.isReady();
+  const wrapper = mountIn(KRouterMenu, {
+    props: props.routes === true ? { ...props, routes: router.options.routes } : props,
+    global: { plugins: [router] },
+  });
+  await flushPromises();
+  return { wrapper, router };
+}
+
+describe('KRouterMenu', () => {
+  test('首次渲染即命中当前路由', async () => {
     const router = makeRouter();
-    await router.push({ name: 'security' });
+    await router.push({ name: 'settingsSecurity' });
     await router.isReady();
-    const wrapper = mountIn(KTabs, {
-      props: { router: true },
-      slots: {
-        default: '<KTabPane name="basic" label="基础" /><KTabPane name="security" label="安全" />',
-      },
-      global: { plugins: [router], components: { KTabPane } },
+    const wrapper = mountIn(KRouterMenu, {
+      props: { routes: router.options.routes },
+      global: { plugins: [router] },
+    });
+
+    /* 不等待 nextTick / mounted，直接看首次渲染结果 */
+    expect(wrapper.find('[aria-current="page"]').text()).toBe('安全');
+    expect(wrapper.find('.k-menu__submenu[aria-expanded="true"]').exists()).toBe(true);
+  });
+
+  test('路由表生成菜单，子路由激活时父级展开', async () => {
+    const router = makeRouter();
+    await router.push({ name: 'settingsSecurity' });
+    await router.isReady();
+    const wrapper = mountIn(KRouterMenu, {
+      props: { routes: router.options.routes },
+      global: { plugins: [router] },
     });
     await flushPromises();
-    expect(activeText(wrapper)).toBe('安全');
+
+    expect(wrapper.find('[aria-current="page"]').text()).toBe('安全');
+    expect(wrapper.find('.k-menu__submenu[aria-expanded="true"]').exists()).toBe(true);
   });
 
-  test('挂载后路由才完成解析时也能命中（含根路径 /）', async () => {
-    for (const target of ['security', 'home'] as const) {
-      const router = makeRouter();
-      const wrapper = mountIn(KTabs, {
-        props: {
-          router: true,
-          items: [
-            { name: 'basic', label: '基础' },
-            { name: 'security', label: '安全' },
-            { name: 'home', label: '首页' },
-          ],
-        },
-        global: { plugins: [router] },
-      });
-      await router.push({ name: target });
-      await router.isReady();
-      await flushPromises();
-      expect(activeText(wrapper)).toBe(target === 'security' ? '安全' : '首页');
-      wrapper.unmount();
-      wrappers.splice(wrappers.indexOf(wrapper), 1);
-    }
+  test('点击菜单项导航并更新激活项', async () => {
+    const { wrapper, router } = await mountMenu({ routes: true });
+    const target = wrapper.findAll('.k-menu__item').find(node => node.text() === '个人资料');
+    expect(target).toBeTruthy();
+
+    await target!.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('settingsProfile');
+    expect(wrapper.find('[aria-current="page"]').text()).toBe('个人资料');
   });
 
-  test('非 router 模式不依赖路由', async () => {
-    const wrapper = mountIn(KTabs, {
-      props: { items, active: 'security' },
+  test('定位到父级路由时父项高亮', async () => {
+    const router = makeRouter();
+    await router.push({ name: 'settings' });
+    await router.isReady();
+    const wrapper = mountIn(KRouterMenu, {
+      props: { routes: router.options.routes },
+      global: { plugins: [router] },
     });
-    expect(activeText(wrapper)).toBe('安全');
+    await flushPromises();
+
+    expect(wrapper.find('.k-menu__submenu.is-active').exists()).toBe(true);
+  });
+
+  test('menus 原地修改会重建菜单', async () => {
+    const menus = reactive([{ key: 'dashboard', label: '总览', path: '/dashboard' }]);
+    const { wrapper } = await mountMenu({ menus });
+    expect(wrapper.findAll('.k-menu__item')).toHaveLength(1);
+
+    menus.push({ key: 'docs', label: '文档', path: '/docs' });
+    await flushPromises();
+    expect(wrapper.findAll('.k-menu__item')).toHaveLength(2);
+  });
+
+  test('手写菜单补齐相对路径并识别外链', () => {
+    const items = buildMenusFromOptions([
+      { key: 'docs', path: '/docs' },
+      {
+        key: 'tools',
+        path: '/tools',
+        children: [{ key: 'github', path: 'https://github.com/ruyi' }],
+      },
+    ]);
+    expect(items[0]!.to).toBe('/docs');
+    expect(items[1]!.children?.[0]!.href).toBe('https://github.com/ruyi');
+    expect(items[1]!.children?.[0]!.external).toBe(true);
+  });
+
+  test('filter 支持父级定位与剥离子级', () => {
+    const router = makeRouter();
+    const routes = router.options.routes;
+    const fromParent = buildMenusFromRoutes(routes, { name: 'settings' });
+    expect(fromParent.map(item => item.key)).toEqual(['settingsProfile', 'settingsSecurity']);
+
+    const levelRoutes = [
+      {
+        path: '/a',
+        name: 'a',
+        meta: { menu: { level: 1, label: 'A' } },
+        children: [{ path: 'a1', name: 'a1', meta: { menu: { level: 2, label: 'A1' } } }],
+      },
+    ] as never;
+    const full = buildMenusFromRoutes(levelRoutes, { level: 1 });
+    expect(full[0]!.children?.map(item => item.key)).toEqual(['a1']);
+
+    const flat = buildMenusFromRoutes(levelRoutes, { level: 1, includeChildren: false });
+    expect(flat.map(item => item.key)).toEqual(['a']);
+    expect(flat[0]!.children).toBeUndefined();
   });
 });

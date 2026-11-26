@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { h } from 'vue';
 import { mount } from '@vue/test-utils';
-import KSpin from '../../components/Spin/Spin.vue';
+import KSpin from '../../components/feedback/Spin/Spin.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

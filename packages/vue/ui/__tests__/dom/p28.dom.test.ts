@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import KVirtualList from '../../components/VirtualList/VirtualList.vue';
+import KVirtualList from '../../components/data-display/VirtualList/VirtualList.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h, nextTick } from 'vue';
-import KTable from '../../components/Table/Table.vue';
+import KTable from '../../components/data-display/Table/Table.vue';
 
 interface Row extends Record<string, unknown> {
   id: number;

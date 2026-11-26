@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import KAlert from '../../components/Alert/Alert.vue';
+import KAlert from '../../components/feedback/Alert/Alert.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

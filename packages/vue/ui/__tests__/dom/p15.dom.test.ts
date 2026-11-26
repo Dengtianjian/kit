@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
-import KInputNumber from '../../components/InputNumber/InputNumber.vue';
+import KInputNumber from '../../components/data-entry/InputNumber/InputNumber.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

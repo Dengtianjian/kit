@@ -29,12 +29,12 @@ test('every barrel component resolves to an existing single-file component', () 
 
 test('resolver keeps explicit group mappings for split components', () => {
   const expected: Record<string, string> = {
-    KControlGroupItem: 'ControlGroup/ControlGroupItem.vue',
-    KCardAction: 'Card/CardAction.vue',
-    KTimelineItem: 'Timeline/TimelineItem.vue',
-    KPickerView: 'Picker/PickerView.vue',
-    KSwipeAction: 'SwipeCell/SwipeAction.vue',
-    KIndexAnchor: 'IndexBar/IndexAnchor.vue',
+    KControlGroupItem: 'data-entry/ControlGroup/ControlGroupItem.vue',
+    KCardAction: 'layouts/Card/CardAction.vue',
+    KTimelineItem: 'data-display/Timeline/TimelineItem.vue',
+    KPickerView: 'data-entry/Picker/PickerView.vue',
+    KSwipeAction: 'overlay/SwipeCell/SwipeAction.vue',
+    KIndexAnchor: 'navigation/IndexBar/IndexAnchor.vue',
   };
   for (const [name, file] of Object.entries(expected)) {
     assert.equal(resolver(name)?.from, `kit/vue/ui/components/${file}`);

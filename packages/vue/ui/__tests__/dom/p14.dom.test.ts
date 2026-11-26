@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
-import KText from '../../components/Typography/Text.vue';
-import KTitle from '../../components/Typography/Title.vue';
-import KParagraph from '../../components/Typography/Paragraph.vue';
+import KText from '../../components/general/Typography/Text.vue';
+import KTitle from '../../components/general/Typography/Title.vue';
+import KParagraph from '../../components/general/Typography/Paragraph.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

@@ -34,7 +34,7 @@ function rect(top: number): DOMRect {
 
 async function mountFresh() {
   vi.resetModules();
-  const { default: KTable } = await import('../../components/Table/Table.vue');
+  const { default: KTable } = await import('../../components/data-display/Table/Table.vue');
   const wrapper = mount(KTable as never, {
     attachTo: document.body,
     props: {

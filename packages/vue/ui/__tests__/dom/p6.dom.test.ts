@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h, nextTick } from 'vue';
-import KAvatar from '../../components/Avatar/Avatar.vue';
-import KAvatarGroup from '../../components/Avatar/AvatarGroup.vue';
-import KCollapse from '../../components/Collapse/Collapse.vue';
-import KCollapseItem from '../../components/Collapse/CollapseItem.vue';
-import KDescriptions from '../../components/Descriptions/Descriptions.vue';
-import KDescriptionsItem from '../../components/Descriptions/DescriptionsItem.vue';
-import KSegmented from '../../components/Segmented/Segmented.vue';
-import KFieldGroup from '../../components/FieldGroup/FieldGroup.vue';
-import KList from '../../components/List/List.vue';
-import KListItem from '../../components/List/ListItem.vue';
-import KTree from '../../components/Tree/Tree.vue';
-import KInputTags from '../../components/InputTags/InputTags.vue';
+import KAvatar from '../../components/data-display/Avatar/Avatar.vue';
+import KAvatarGroup from '../../components/data-display/Avatar/AvatarGroup.vue';
+import KCollapse from '../../components/other/Collapse/Collapse.vue';
+import KCollapseItem from '../../components/other/Collapse/CollapseItem.vue';
+import KDescriptions from '../../components/data-display/Descriptions/Descriptions.vue';
+import KDescriptionsItem from '../../components/data-display/Descriptions/DescriptionsItem.vue';
+import KSegmented from '../../components/data-entry/Segmented/Segmented.vue';
+import KFieldGroup from '../../components/data-entry/FieldGroup/FieldGroup.vue';
+import KList from '../../components/data-display/List/List.vue';
+import KListItem from '../../components/data-display/List/ListItem.vue';
+import KTree from '../../components/data-display/Tree/Tree.vue';
+import KInputTags from '../../components/data-entry/InputTags/InputTags.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

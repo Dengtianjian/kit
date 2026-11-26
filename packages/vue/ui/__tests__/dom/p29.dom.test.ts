@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import KTabs from '../../components/Tabs/Tabs.vue';
-import KTabPane from '../../components/Tabs/TabPane.vue';
+import KTabs from '../../components/navigation/Tabs/Tabs.vue';
+import KTabPane from '../../components/navigation/Tabs/TabPane.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

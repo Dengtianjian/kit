@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
-import Kbd from '../../components/Kbd/Kbd.vue';
-import User from '../../components/User/User.vue';
-import Marquee from '../../components/Marquee/Marquee.vue';
-import ScrollArea from '../../components/ScrollArea/ScrollArea.vue';
-import Masonry from '../../components/Masonry/Masonry.vue';
-import BorderBeam from '../../components/BorderBeam/BorderBeam.vue';
-import ContextMenu from '../../components/ContextMenu/ContextMenu.vue';
-import Splitter from '../../components/Splitter/Splitter.vue';
-import QRCode from '../../components/QRCode/QRCode.vue';
-import Watermark from '../../components/Watermark/Watermark.vue';
-import Tour from '../../components/Tour/Tour.vue';
-import FloatButton from '../../components/FloatButton/FloatButton.vue';
-import Listbox from '../../components/Listbox/Listbox.vue';
+import Kbd from '../../components/general/Kbd/Kbd.vue';
+import User from '../../components/data-display/User/User.vue';
+import Marquee from '../../components/other/Marquee/Marquee.vue';
+import ScrollArea from '../../components/layouts/ScrollArea/ScrollArea.vue';
+import Masonry from '../../components/data-display/Masonry/Masonry.vue';
+import BorderBeam from '../../components/other/BorderBeam/BorderBeam.vue';
+import ContextMenu from '../../components/overlay/ContextMenu/ContextMenu.vue';
+import Splitter from '../../components/layouts/Splitter/Splitter.vue';
+import QRCode from '../../components/data-display/QRCode/QRCode.vue';
+import Watermark from '../../components/layouts/Watermark/Watermark.vue';
+import Tour from '../../components/feedback/Tour/Tour.vue';
+import FloatButton from '../../components/other/FloatButton/FloatButton.vue';
+import Listbox from '../../components/data-display/Listbox/Listbox.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

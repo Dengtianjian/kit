@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h } from 'vue';
-import KMenu from '../../components/Menu/Menu.vue';
-import type { KMenuItem } from '../../components/Menu/types';
+import KMenu from '../../components/navigation/Menu/Menu.vue';
+import type { KMenuItem } from '../../components/navigation/Menu/types';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 
@@ -144,5 +144,58 @@ describe('KMenu 手风琴 / 图标栏', () => {
   test('collapsed 直接进入图标栏', () => {
     const wrapper = mountIn(KMenu, { props: { items, collapsed: true } });
     expect(wrapper.classes()).toContain('is-collapsed');
+  });
+});
+
+describe('KMenu 整项渲染插槽', () => {
+  test('item 插槽替换内容，保留选中 / 点击 / 子菜单箭头', async () => {
+    const scopes: Array<Record<string, unknown>> = [];
+    const wrapper = mountIn(KMenu, {
+      props: { items },
+      slots: {
+        item: (scope: Record<string, any>) => {
+          scopes.push(scope);
+          return h(
+            'span',
+            {
+              class: 'custom-item',
+              'data-item': scope.item.key,
+              'data-sub': String(scope.isSubmenu),
+              'data-open': String(scope.open),
+            },
+            `自定义-${scope.item.label}`,
+          );
+        },
+      },
+    });
+
+    expect(wrapper.findAll('.custom-item').length).toBeGreaterThan(0);
+    expect(wrapper.find('.k-menu__label').exists()).toBe(false);
+    expect(wrapper.find('.k-menu__arrow').exists()).toBe(true);
+    expect(wrapper.find('.custom-item[data-item="content"][data-sub="true"]').exists()).toBe(true);
+
+    await wrapper.findAll('.k-menu__item')[0]!.trigger('click');
+    expect(wrapper.emitted('select')?.at(-1)?.[0]).toBe('overview');
+    expect(wrapper.find('.k-menu__item.is-active .custom-item').exists()).toBe(true);
+
+    await clickHeader(wrapper, '内容');
+    const last = scopes.filter(scope => (scope.item as KMenuItem).key === 'content').at(-1)!;
+    expect(last.open).toBe(true);
+  });
+
+  test('分组标题也走 item 插槽（isGroup）', () => {
+    const wrapper = mountIn(KMenu, {
+      props: {
+        items: [
+          { key: 'g', type: 'group', label: '分组', children: [{ key: 'a', label: 'A' }] },
+        ],
+      },
+      slots: {
+        item: (scope: Record<string, any>) =>
+          h('span', { class: 'custom-item', 'data-group': String(scope.isGroup) }, scope.item.label),
+      },
+    });
+
+    expect(wrapper.find('.k-menu__group-title .custom-item[data-group="true"]').text()).toBe('分组');
   });
 });

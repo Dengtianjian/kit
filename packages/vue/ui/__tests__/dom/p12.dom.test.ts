@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h } from 'vue';
-import KGrid from '../../components/Grid/Grid.vue';
-import KGridItem from '../../components/Grid/GridItem.vue';
+import KGrid from '../../components/layouts/Grid/Grid.vue';
+import KGridItem from '../../components/layouts/Grid/GridItem.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

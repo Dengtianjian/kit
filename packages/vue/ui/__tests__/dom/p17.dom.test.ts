@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { h } from 'vue';
 import { mount } from '@vue/test-utils';
-import KRadioGroup from '../../components/Radio/RadioGroup.vue';
+import KRadioGroup from '../../components/data-entry/Radio/RadioGroup.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

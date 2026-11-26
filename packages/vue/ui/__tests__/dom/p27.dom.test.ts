@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import KPagination from '../../components/Pagination/Pagination.vue';
+import KPagination from '../../components/navigation/Pagination/Pagination.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 

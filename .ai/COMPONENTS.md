@@ -1,7 +1,7 @@
 # K UI 组件对照清单
 
-> 更新：2026-11-21
-> P1–P9 已落地 120 个组件；全部规划组件已完成。
+> 更新：2026-11-26
+> P1–P9 已落地 120 个基础组件；另有 2 个二次封装组件（`KRouterTabs` / `KRouterMenu`）。
 > `✓` = kit 已落地且有文档页；`☐` = 未落地。
 
 ## 参考组件库
@@ -118,8 +118,10 @@
 | ✓ | `KBreadcrumb` | Breadcrumb | 四套 |
 | ✓ | `KSteps` | Steps / Stepper | 四套 |
 | ✓ | `KTabs` | Tabs / CapsuleTabs / JumboTabs | 四套 |
+| ✓ | `KRouterTabs` | Tabs + vue-router（组合） | 二次封装；路由页签 |
 | ✓ | `KDropdown` | Dropdown / DropdownMenu | Ant Design、Nuxt UI；Vant 部分覆盖 |
 | ✓ | `KMenu` | Menu / Sidebar | Ant Design、Nuxt UI；Vant 部分覆盖 |
+| ✓ | `KRouterMenu` | Menu + vue-router（组合） | 二次封装；路由表生成菜单 |
 | ✓ | `KAnchor` | Anchor | Ant Design、Nuxt UI |
 | ✓ | `KBackTop` | BackTop | Ant Design、Vant |
 | ✓ | `KAffix` | Affix / Sticky | Ant Design、Vant |

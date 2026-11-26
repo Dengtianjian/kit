@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
-import KTimeline from '../../components/Timeline/Timeline.vue';
-import KStatistic from '../../components/Statistic/Statistic.vue';
-import KImage from '../../components/Image/Image.vue';
-import KCalendar from '../../components/Calendar/Calendar.vue';
-import KCarousel from '../../components/Carousel/Carousel.vue';
-import KPinInput from '../../components/PinInput/PinInput.vue';
-import KChart from '../../components/Chart/Chart.vue';
-import KProgress from '../../components/Progress/Progress.vue';
-import KCommandPalette from '../../components/CommandPalette/CommandPalette.vue';
-import KNavigationMenu from '../../components/NavigationMenu/NavigationMenu.vue';
+import KTimeline from '../../components/data-display/Timeline/Timeline.vue';
+import KStatistic from '../../components/other/Statistic/Statistic.vue';
+import KImage from '../../components/data-display/Image/Image.vue';
+import KCalendar from '../../components/data-entry/Calendar/Calendar.vue';
+import KCarousel from '../../components/data-display/Carousel/Carousel.vue';
+import KPinInput from '../../components/data-entry/PinInput/PinInput.vue';
+import KChart from '../../components/data-display/Chart/Chart.vue';
+import KProgress from '../../components/feedback/Progress/Progress.vue';
+import KCommandPalette from '../../components/overlay/CommandPalette/CommandPalette.vue';
+import KNavigationMenu from '../../components/navigation/NavigationMenu/NavigationMenu.vue';
 
 const wrappers: ReturnType<typeof mount>[] = [];
 
