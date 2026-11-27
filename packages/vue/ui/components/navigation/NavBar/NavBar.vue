@@ -19,6 +19,8 @@
         :class="classNames?.back"
         :style="styles?.back"
         variant="text"
+        size="sm"
+        shape="square"
         :icon="BackIcon"
         aria-label="返回"
         @click="onBack"
