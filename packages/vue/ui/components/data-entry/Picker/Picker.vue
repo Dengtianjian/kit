@@ -187,6 +187,7 @@ defineExpose({ close, confirm, cancel, draft });
   position: fixed;
   z-index: var(--k-z-index-modal);
   inset: 0;
+  inset-inline-end: calc(-1 * var(--k-scrollbar-gutter-width, 0px));
   display: flex;
   align-items: flex-end;
   justify-content: center;

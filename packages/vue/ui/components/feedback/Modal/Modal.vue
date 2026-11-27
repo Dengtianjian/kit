@@ -504,6 +504,7 @@ defineSlots<{
 
   position: fixed;
   inset: 0;
+  inset-inline-end: calc(-1 * var(--k-scrollbar-gutter-width, 0px));
   z-index: var(--k-z-index-mask);
   background-color: var(--k-modal-mask-bg);
 }
@@ -523,6 +524,7 @@ defineSlots<{
 
   position: fixed;
   inset: 0;
+  inset-inline-end: calc(-1 * var(--k-scrollbar-gutter-width, 0px));
   z-index: var(--k-z-index-modal);
   /* dialog 限高限宽恒 fits 视口，root 无需滚动；hidden 防拖拽出界时出滚动条挤 wrap（底锚定落位会跳 15px） */
   overflow: hidden;

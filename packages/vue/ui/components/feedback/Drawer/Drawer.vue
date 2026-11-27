@@ -285,6 +285,7 @@ defineSlots<{
 
   position: fixed;
   inset: 0;
+  inset-inline-end: calc(-1 * var(--k-scrollbar-gutter-width, 0px));
   z-index: var(--k-z-index-drawer);
   font-family: inherit;
 }

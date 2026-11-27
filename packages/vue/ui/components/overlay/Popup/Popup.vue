@@ -178,6 +178,7 @@ defineExpose({ close, panel: panelRef });
   position: fixed;
   z-index: var(--k-z-index-modal);
   inset: 0;
+  inset-inline-end: calc(-1 * var(--k-scrollbar-gutter-width, 0px));
   display: flex;
   background: color-mix(in oklab, #000, transparent 52%);
 }
