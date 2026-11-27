@@ -40,7 +40,7 @@
           @mousedown.prevent.stop
           @click.stop="removeAt(index)"
         >
-          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
+          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
         </button>
       </span>
       <input
@@ -76,7 +76,7 @@
       @mousedown.prevent.stop
       @click.stop="clearAll"
     >
-      <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
+      <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
     </button>
     <span v-if="$slots.suffix || suffix" data-part="suffix" class="k-input-tags__suffix" :class="classNames?.suffix" :style="styles?.suffix">
       <slot name="suffix">{{ suffix }}</slot>

@@ -26,7 +26,7 @@
     >
       <slot name="icon">
         <component :is="KNode" v-if="icon" :node="icon" />
-        <svg v-else-if="type" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <svg v-else-if="type" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
           <path :d="ICON_PATH[type]" />
         </svg>
       </slot>
@@ -60,7 +60,7 @@
     >
       <slot name="close">
         <component :is="KNode" v-if="closeIcon" :node="closeIcon" />
-        <svg v-else viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" /></svg>
+        <svg v-else viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" /></svg>
       </slot>
     </button>
     <div v-if="showProgress && progressDuration" data-part="progress" class="k-notification__progress" :class="classNames?.progress" :style="styles?.progress">

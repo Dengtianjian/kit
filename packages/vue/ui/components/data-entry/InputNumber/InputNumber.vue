@@ -48,7 +48,7 @@
         tabindex="-1"
         @mousedown.prevent="stepUp"
       >
-        <svg viewBox="0 0 10 6" width="1em" height="0.6em" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 5l4-4 4 4" /></svg>
+        <svg viewBox="0 0 10 6" width="1em" height="0.6em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1 5l4-4 4 4" /></svg>
       </button>
       <button
         type="button"
@@ -56,7 +56,7 @@
         tabindex="-1"
         @mousedown.prevent="stepDown"
       >
-        <svg viewBox="0 0 10 6" width="1em" height="0.6em" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
+        <svg viewBox="0 0 10 6" width="1em" height="0.6em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
       </button>
     </span>
     <span

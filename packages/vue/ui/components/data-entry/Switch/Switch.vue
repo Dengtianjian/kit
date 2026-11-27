@@ -41,7 +41,7 @@
           height="0.72em"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.6"
+          stroke-width="1"
           aria-hidden="true"
         >
           <circle cx="6" cy="6" r="4.5" stroke-dasharray="18 8" />

@@ -2,7 +2,7 @@
  * 内建图标 path 表（16 viewBox，stroke 描边 + currentColor，linecap round）：
  * Message/Notification/Alert/Modal 反馈件共用，零外部图标依赖（与 Input 清除图标同路线，
  * 图标库 peer 评估结论见 docs components/index.md P2b 附注）。
- * 用法：<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path :d="K_ICON_PATHS.info"/></svg>
+ * 用法：<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path :d="K_ICON_PATHS.info"/></svg>
  */
 
 export type KIconName = 'close' | 'check' | 'info' | 'alert' | 'error';

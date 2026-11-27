@@ -39,13 +39,13 @@
             v-on="overlayOn(f)"
           >
             <span v-if="showActions" role="button" tabindex="0" class="k-upload__card-overlay-action" aria-label="预览" title="预览" v-on="previewOn(f)">
-              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="1.8" /></svg>
+              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="1.8" /></svg>
             </span>
             <span v-if="showActions" role="button" tabindex="0" class="k-upload__card-overlay-action" aria-label="删除" title="删除" v-on="removeOn(f)">
-              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4" /></svg>
+              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4" /></svg>
             </span>
             <span v-if="clickToUpload" role="button" tabindex="0" class="k-upload__card-overlay-action" aria-label="重新上传" title="重新上传" v-on="thumbOn(f)">
-              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13 2.5V5h-2.5" /></svg>
+              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13 2.5V5h-2.5" /></svg>
             </span>
           </span>
           <span v-if="f.status === 'uploading'" class="k-upload__card-mask">
@@ -80,11 +80,11 @@
         >
           <slot name="trigger" :open="openSelect" :disabled="disabled">
             <template v-if="drag">
-              <svg class="k-upload__cloud k-upload__cloud--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 17a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.4 1.6A3.5 3.5 0 0 1 17.5 17" /><path d="M12 11v7M9.2 13.2 12 10.4l2.8 2.8" /></svg>
+              <svg class="k-upload__cloud k-upload__cloud--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M7 17a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.4 1.6A3.5 3.5 0 0 1 17.5 17" /><path d="M12 11v7M9.2 13.2 12 10.4l2.8 2.8" /></svg>
               <span>点击或拖拽文件到此处上传</span>
             </template>
             <template v-else>
-              <svg class="k-upload__cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 16V5M8 8.5 12 4.5l4 4" /><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" /></svg>
+              <svg class="k-upload__cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M12 16V5M8 8.5 12 4.5l4 4" /><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" /></svg>
               <span>上传文件</span>
             </template>
           </slot>
@@ -141,7 +141,7 @@
               title="重新上传"
               v-on="thumbOn(f)"
             >
-              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13 2.5V5h-2.5" /></svg>
+              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13 2.5V5h-2.5" /></svg>
             </span>
             <span class="k-upload__actions" :class="classNames?.actions" :style="styles?.actions">
               <span
@@ -153,7 +153,7 @@
                 title="重试"
                 v-on="retryOn(f)"
               >
-                <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13 2.5V5h-2.5" /></svg>
+                <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13 2.5V5h-2.5" /></svg>
               </span>
               <span
                 v-if="showActions"
@@ -164,7 +164,7 @@
                 title="删除"
                 v-on="removeOn(f)"
               >
-                <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4" /></svg>
+                <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4" /></svg>
               </span>
             </span>
           </li>

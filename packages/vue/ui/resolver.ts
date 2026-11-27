@@ -140,6 +140,7 @@ const COMPONENT_FILE: Record<string, string> = {
   KSwipeCell: "overlay/SwipeCell/SwipeCell",
   KSwitch: "data-entry/Switch/Switch",
   KTabBar: "navigation/TabBar/TabBar",
+  KTabBarCapsule: "navigation/TabBar/Capsule",
   KTabPane: "navigation/Tabs/TabPane",
   KTable: "data-display/Table/Table",
   KTabs: "navigation/Tabs/Tabs",

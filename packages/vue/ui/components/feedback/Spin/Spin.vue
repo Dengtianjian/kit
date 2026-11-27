@@ -48,7 +48,7 @@
           <span class="k-spin__percent">{{ percentValue }}%</span>
         </span>
         <span v-else class="k-spin__dot" aria-hidden="true">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
             <circle cx="8" cy="8" r="6.2" stroke-dasharray="26 13" />
           </svg>
         </span>

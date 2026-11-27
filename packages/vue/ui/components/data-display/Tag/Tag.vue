@@ -44,7 +44,7 @@
       aria-label="关闭标签"
       @click="onClose"
     >
-      <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true">
         <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
       </svg>
     </button>
@@ -190,7 +190,7 @@ const LoadingIcon = defineComponent({
           height: '1em',
           fill: 'none',
           stroke: 'currentColor',
-          'stroke-width': 1.6,
+          'stroke-width': 1,
           'stroke-linecap': 'round',
           'aria-hidden': 'true',
         },

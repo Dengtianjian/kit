@@ -92,7 +92,7 @@ function findEnabled(panes: TabMeta[], from: number, dir: 1 | -1): number {
   return -1;
 }
 
-const svgIcon = (paths: string[], width = 1.6) =>
+const svgIcon = (paths: string[], width = 1) =>
   h(
     'svg',
     {
@@ -314,8 +314,8 @@ export default defineComponent({
       }
     }
 
-    const closeIcon = svgIcon(['M4.5 4.5l7 7M11.5 4.5l-7 7'], 1.5);
-    const addIcon = svgIcon(['M8 3.5v9M3.5 8h9'], 1.6);
+    const closeIcon = svgIcon(['M4.5 4.5l7 7M11.5 4.5l-7 7'], 1);
+    const addIcon = svgIcon(['M8 3.5v9M3.5 8h9'], 1);
 
     function scrollIcon(dir: 1 | -1) {
       if (horizontal.value) {

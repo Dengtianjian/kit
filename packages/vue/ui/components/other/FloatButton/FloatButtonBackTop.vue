@@ -27,7 +27,7 @@
             height="18"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.7"
+            stroke-width="1"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"

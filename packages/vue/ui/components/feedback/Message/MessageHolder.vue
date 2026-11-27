@@ -29,7 +29,7 @@
           :style="it.styles?.icon"
           aria-hidden="true"
         >
-          <svg v-if="it.type === 'loading'" class="k-message__spin" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <svg v-if="it.type === 'loading'" class="k-message__spin" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
             <circle cx="8" cy="8" r="6.2" stroke-dasharray="26 13" />
           </svg>
           <template v-else-if="it.icon">
@@ -41,7 +41,7 @@
               :d="ICON_PATH[it.type]"
               fill="none"
               stroke="var(--k-message-bg)"
-              stroke-width="1.5"
+              stroke-width="1"
               stroke-linecap="round"
               stroke-linejoin="round"
             />

@@ -23,7 +23,7 @@
           :style="styles?.icon"
           aria-hidden="true"
         >
-          <slot name="icon"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg></slot>
+          <slot name="icon"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg></slot>
         </span>
         <span data-part="title" class="k-collapse-item__title" :class="classNames?.title" :style="styles?.title">
           <slot name="title">{{ title }}</slot>
@@ -36,7 +36,7 @@
           :style="styles?.icon"
           aria-hidden="true"
         >
-          <slot name="icon"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg></slot>
+          <slot name="icon"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg></slot>
         </span>
       </button>
       <div v-if="$slots.extra || extra" data-part="extra" class="k-collapse-item__extra" :class="classNames?.extra" :style="styles?.extra" @click.stop>

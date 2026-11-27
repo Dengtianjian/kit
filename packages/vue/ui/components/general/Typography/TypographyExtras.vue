@@ -11,10 +11,10 @@
         >
           <slot v-if="hasCopySlot" name="copy" :copied="copied" :copy="emitCopy" />
           <template v-else>
-            <svg v-if="copied" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <svg v-if="copied" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
               <path d="M3 8.5 6.5 12 13 4.5" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            <svg v-else viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <svg v-else viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
               <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
               <path d="M10.5 5.5v-2a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3.5V9A1.5 1.5 0 0 0 4 10.5h1.5" stroke-linecap="round" />
             </svg>
@@ -39,7 +39,7 @@
           height="1em"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.5"
+          stroke-width="1"
           class="k-typography-expand__icon"
           :class="{ 'is-expanded': expanded }"
           aria-hidden="true"

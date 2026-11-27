@@ -21,7 +21,7 @@
         aria-label="上一页"
         @click="changeTo(page - 1)"
       >
-        <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+        <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
       </button>
       <template v-if="simple">
         <span class="k-pagination__simple">{{ page }} / {{ pageCount }}</span>
@@ -55,7 +55,7 @@
         aria-label="下一页"
         @click="changeTo(page + 1)"
       >
-        <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+        <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
       </button>
     </div>
     <KSelect

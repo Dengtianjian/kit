@@ -52,7 +52,7 @@
         :aria-label="`${alt || '图片'}加载失败`"
       >
         <slot name="error">
-          <svg viewBox="0 0 24 24" width="1.5em" height="1.5em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="1.5em" height="1.5em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="2" />
             <path d="M3 16l5-5 4 4 3-3 6 6M8.5 9h.01" />
           </svg>

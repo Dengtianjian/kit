@@ -65,7 +65,7 @@
           :style="styles?.indicator"
           aria-hidden="true"
         >
-          <svg v-if="isSelected(entry.option.value)" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <svg v-if="isSelected(entry.option.value)" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 6L9 17l-5-5" />
           </svg>
         </span>

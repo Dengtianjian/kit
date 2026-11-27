@@ -48,7 +48,7 @@
               aria-label="移除"
               v-on="tagRemoveOn(v)"
             >
-              <svg viewBox="0 0 10 10" width="0.7em" height="0.7em" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" /></svg>
+              <svg viewBox="0 0 10 10" width="0.7em" height="0.7em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" /></svg>
             </span>
           </span>
           <KTooltip v-if="showOverflowProbe" :content="overflowTip" placement="top">
@@ -101,7 +101,7 @@
           <svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 6.5 6.5A6.51 6.51 0 0 0 8 1.5Zm0 12A5.5 5.5 0 1 1 13.5 8 5.51 5.51 0 0 1 8 13.5Zm2.23-6.34L8.77 8l1.46 1.84a.47.47 0 1 1-.74.58L7.99 8.56 6.05 9.92a.47.47 0 1 1-.53-.78L7.31 8 5.63 6.26a.47.47 0 0 1 .67-.66L7.99 7.45 9.75 6.1a.47.47 0 1 1 .48.8Z"/></svg>
         </span>
         <span class="k-select__arrow" :class="{ 'is-open': open }" aria-hidden="true">
-          <svg viewBox="0 0 10 6" width="1em" height="0.6em" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 1l4 4 4-4" /></svg>
+          <svg viewBox="0 0 10 6" width="1em" height="0.6em" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 1l4 4 4-4" /></svg>
         </span>
       </span>
     </span>
@@ -166,7 +166,7 @@
                   >
                     <span class="k-select__option-label">{{ item.option.label }}</span>
                     <span v-if="multiple && selectedValues.includes(item.option.value)" class="k-select__option-check" aria-hidden="true">
-                      <svg viewBox="0 0 10 8" width="0.9em" height="0.72em" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.2l2.6 2.6L9 1.4" /></svg>
+                      <svg viewBox="0 0 10 8" width="0.9em" height="0.72em" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 4.2l2.6 2.6L9 1.4" /></svg>
                     </span>
                   </slot>
                 </span>
@@ -206,7 +206,7 @@
                 >
                   <span class="k-select__option-label">{{ o.label }}</span>
                   <span v-if="multiple && selectedValues.includes(o.value)" class="k-select__option-check" aria-hidden="true">
-                    <svg viewBox="0 0 10 8" width="0.9em" height="0.72em" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4.2l2.6 2.6L9 1.4" /></svg>
+                    <svg viewBox="0 0 10 8" width="0.9em" height="0.72em" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 4.2l2.6 2.6L9 1.4" /></svg>
                   </span>
                 </slot>
               </span>

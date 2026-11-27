@@ -296,7 +296,7 @@
                 :aria-label="isExpanded(entry.row) ? '收起' : '展开'"
                 @click="toggleExpand(entry.row)"
               >
-                <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M6 3.5 10.5 8 6 12.5" />
                 </svg>
               </button>
@@ -516,7 +516,7 @@
                       :aria-label="isExpanded(entry.row) ? '收起' : '展开'"
                       @click="toggleExpand(entry.row)"
                     >
-                      <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M6 3.5 10.5 8 6 12.5" />
                       </svg>
                     </button>
@@ -651,7 +651,7 @@
                   :aria-label="isExpanded(item.entry.row) ? '收起' : '展开'"
                   @click.stop="toggleExpand(item.entry.row)"
                 >
-                  <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M6 3.5 10.5 8 6 12.5" />
                   </svg>
                 </button>
@@ -664,7 +664,7 @@
                   aria-label="展开子行"
                   @click.stop="toggleExpand(item.entry.row)"
                 >
-                  <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M6 3.5 10.5 8 6 12.5" />
                   </svg>
                 </button>
@@ -3705,7 +3705,7 @@ const KBodyCellInner = defineComponent({
             height: '1em',
             fill: 'none',
             stroke: 'currentColor',
-            'stroke-width': 1.4,
+            'stroke-width': 1,
             'stroke-linecap': 'round',
             'stroke-linejoin': 'round',
             'aria-hidden': 'true',
@@ -3796,7 +3796,7 @@ const KBodyCellInner = defineComponent({
       );
     }
     const GRIP_SVG =
-      '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M8 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M8 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M8 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />' +
       '<path d="M16 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M16 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M16 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />' +
       '</svg>';
@@ -3912,7 +3912,7 @@ const KBodyCellInner = defineComponent({
                   height: '1em',
                   fill: 'none',
                   stroke: 'currentColor',
-                  'stroke-width': 1.6,
+                  'stroke-width': 1,
                   'stroke-linecap': 'round',
                   'stroke-linejoin': 'round',
                   'aria-hidden': 'true',
@@ -3998,7 +3998,7 @@ const KHeadCell = defineComponent({
                         height: '1em',
                         fill: 'none',
                         stroke: 'currentColor',
-                        'stroke-width': 1.4,
+                        'stroke-width': 1,
                         'stroke-linecap': 'round',
                         'aria-hidden': 'true',
                       },
@@ -4056,7 +4056,7 @@ const KHeadCell = defineComponent({
         );
       }
       const gripSvg =
-        '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M8 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M8 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M8 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />' +
         '<path d="M16 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M16 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M16 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />' +
         '</svg>';

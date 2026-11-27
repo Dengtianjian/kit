@@ -184,7 +184,7 @@
             aria-label="关闭"
             v-on="closeOn"
           >
-            <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" /></svg>
+            <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" /></svg>
           </button>
 
           <button
@@ -220,13 +220,13 @@
             <button type="button" class="k-preview__tool" aria-label="放大" v-on="zoomInOn">+</button>
             <span class="k-preview__tool-divider" aria-hidden="true" />
             <button type="button" class="k-preview__tool" aria-label="逆时针旋转" title="逆时针旋转 90°" v-on="rotateLeftOn">
-              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6" /><path d="M2.8 2.6V5h2.4" /></svg>
+              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6" /><path d="M2.8 2.6V5h2.4" /></svg>
             </button>
             <button type="button" class="k-preview__tool" aria-label="顺时针旋转" title="顺时针旋转 90°" v-on="rotateRightOn">
-              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13.2 2.6V5h-2.4" /></svg>
+              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6" /><path d="M13.2 2.6V5h-2.4" /></svg>
             </button>
             <button type="button" class="k-preview__tool" :aria-pressed="flipX" aria-label="水平翻转" title="水平翻转" v-on="flipOn">
-              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M8 2.5v11" /><path d="M6.4 4.2 3 8l3.4 3.8z" /><path d="M9.6 4.2 13 8l-3.4 3.8z" /></svg>
+              <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M8 2.5v11" /><path d="M6.4 4.2 3 8l3.4 3.8z" /><path d="M9.6 4.2 13 8l-3.4 3.8z" /></svg>
             </button>
           </div>
 

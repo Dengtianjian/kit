@@ -11,7 +11,7 @@
       <slot name="header">
         <span class="k-number-keyboard__title">{{ title }}</span>
         <button v-if="showClose" type="button" class="k-number-keyboard__close" aria-label="收起键盘" @click="$emit('close')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
         </button>
       </slot>
     </div>
@@ -59,7 +59,7 @@
         @click="remove"
       >
         <slot name="delete">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />
             <path d="M17 9l-5 6M12 9l5 6" />
           </svg>

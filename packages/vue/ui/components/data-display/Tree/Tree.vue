@@ -48,7 +48,7 @@
         aria-hidden="true"
         @click.stop="toggleExpand(row)"
       >
-        <svg v-if="hasChildren(row.node)" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+        <svg v-if="hasChildren(row.node)" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
       </span>
       <KCheckbox
         v-if="checkable"

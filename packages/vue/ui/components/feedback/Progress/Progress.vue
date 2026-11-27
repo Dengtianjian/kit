@@ -96,7 +96,7 @@
       <span v-if="showInfo" data-part="info" class="k-progress__info" :class="classNames?.info" :style="styles?.info">
         <slot name="format" :percent="percent">
           <span v-if="statusIcon" class="k-progress__status" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
               <path :d="statusIcon" />
             </svg>
           </span>
@@ -114,7 +114,7 @@
     >
       <slot name="format" :percent="percent">
         <span v-if="statusIcon" class="k-progress__status" aria-hidden="true">
-          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
             <path :d="statusIcon" />
           </svg>
         </span>

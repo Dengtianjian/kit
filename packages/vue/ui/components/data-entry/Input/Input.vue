@@ -52,7 +52,7 @@
     >
       <slot name="suffix" />
       <span v-if="loading" class="k-input__loading" aria-hidden="true">
-        <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
           <circle cx="8" cy="8" r="6" stroke-opacity="0.25" />
           <path d="M14 8a6 6 0 0 0-6-6" />
         </svg>
@@ -64,8 +64,8 @@
         :aria-label="passwordVisible ? '隐藏密码' : '显示密码'"
         @mousedown.prevent="togglePassword"
       >
-        <svg v-if="passwordVisible" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="1.8" /></svg>
-        <svg v-else viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 2l12 12" /><path d="M6.3 4.2A6.6 6.6 0 0 1 8 4c4 0 6.5 4 6.5 4a12 12 0 0 1-2.2 2.6M4.2 5.6A11 11 0 0 0 1.5 8S4 12 8 12c.9 0 1.7-.2 2.4-.5" /></svg>
+        <svg v-if="passwordVisible" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="1.8" /></svg>
+        <svg v-else viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2 2l12 12" /><path d="M6.3 4.2A6.6 6.6 0 0 1 8 4c4 0 6.5 4 6.5 4a12 12 0 0 1-2.2 2.6M4.2 5.6A11 11 0 0 0 1.5 8S4 12 8 12c.9 0 1.7-.2 2.4-.5" /></svg>
       </span>
       <!-- 内建清除图标：最小 inline SVG（currentColor），不动 KIcon 注入模式；KForm 批如引入图标库依赖再统一 -->
       <span

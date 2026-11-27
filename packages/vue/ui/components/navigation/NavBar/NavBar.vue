@@ -65,7 +65,7 @@ const BackIcon = () =>
       height: '1em',
       fill: 'none',
       stroke: 'currentColor',
-      'stroke-width': 1.7,
+      'stroke-width': 1,
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
       style: 'fill: none; width: 20px; height: 20px',

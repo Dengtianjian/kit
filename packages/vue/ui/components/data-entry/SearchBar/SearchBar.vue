@@ -9,7 +9,7 @@
     <div data-part="field" class="k-search-bar__field" :class="classNames?.field" :style="styles?.field">
       <span data-part="icon" class="k-search-bar__icon" :class="classNames?.icon" :style="styles?.icon" aria-hidden="true">
         <slot name="icon">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4.2 4.2" />
           </svg>
@@ -44,7 +44,7 @@
         aria-label="清空搜索"
         @click="clear"
       >
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true">
           <path d="M4 4l8 8M12 4l-8 8" />
         </svg>
       </button>

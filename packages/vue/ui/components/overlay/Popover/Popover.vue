@@ -32,7 +32,7 @@
           aria-label="关闭"
           @click="setOpen(false)"
         >
-          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" /></svg>
+          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" /></svg>
         </button>
         <div data-part="content" class="k-popover__content" :class="classNames?.content" :style="styles?.content">
           <slot>{{ content }}</slot>

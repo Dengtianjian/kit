@@ -88,7 +88,7 @@
           @click="applyRatio(preset.value)"
         >
           <template #icon>
-            <component :is="preset.icon" :stroke-width="1.5" />
+            <component :is="preset.icon" :stroke-width="1" />
           </template>
           {{ preset.label }}
         </KButton>

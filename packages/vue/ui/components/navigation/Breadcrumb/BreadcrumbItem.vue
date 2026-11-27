@@ -58,7 +58,7 @@
             height="0.42em"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.4"
+            stroke-width="1"
             aria-hidden="true"
           >
             <path d="M1 1l4 4 4-4" />
@@ -92,7 +92,7 @@
             height="0.42em"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.4"
+            stroke-width="1"
             aria-hidden="true"
           >
             <path d="M1 1l4 4 4-4" />

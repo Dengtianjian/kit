@@ -39,7 +39,7 @@
               <span data-part="title" class="k-floating-panel__title" :class="classNames?.title" :style="styles?.title">{{ title }}</span>
             </slot>
             <button v-if="closable" type="button" class="k-floating-panel__close" aria-label="关闭" @click="close">
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
           </div>
           <div data-part="body" class="k-floating-panel__body" :class="classNames?.body" :style="styles?.body">

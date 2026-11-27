@@ -46,7 +46,7 @@
         height="1em"
         fill="none"
         stroke="currentColor"
-        stroke-width="1.8"
+        stroke-width="1"
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"

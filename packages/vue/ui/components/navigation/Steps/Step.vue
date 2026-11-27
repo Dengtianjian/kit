@@ -38,7 +38,7 @@
           height="1em"
           fill="none"
           stroke="currentColor"
-          stroke-width="2"
+          stroke-width="1"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
@@ -51,7 +51,7 @@
           height="1em"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.8"
+          stroke-width="1"
           stroke-linecap="round"
         >
           <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
@@ -100,7 +100,7 @@
       :style="styles?.arrow"
       aria-hidden="true"
     >
-      <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
         <path d="M11 4l3 8l-3 8" />
       </svg>
     </span>

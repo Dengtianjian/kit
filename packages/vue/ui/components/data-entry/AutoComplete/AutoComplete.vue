@@ -43,7 +43,7 @@
       <span data-part="suffix" class="k-autocomplete__suffix" :class="classNames?.suffix" :style="styles?.suffix">
         <slot name="suffix" />
         <span v-if="loading" class="k-autocomplete__loading" aria-hidden="true">
-          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
             <circle cx="8" cy="8" r="6" stroke-opacity="0.25" />
             <path d="M14 8a6 6 0 0 0-6-6" />
           </svg>
