@@ -74,6 +74,8 @@ interface KTooltipProps {
   mouseEnterDelay?: number;
   /** 消失延迟秒数（默认 0.1，留出移入弹层的容差） */
   mouseLeaveDelay?: number;
+  /** 气泡与锚点的间距（px，默认 4） */
+  distance?: number;
   /** 强制开合（受控）；不传 = 组件自管 */
   open?: boolean;
   disabled?: boolean;
@@ -91,6 +93,7 @@ const props = withDefaults(defineProps<KTooltipProps>(), {
   trigger: () => ['hover', 'focus'],
   mouseEnterDelay: 0.1,
   mouseLeaveDelay: 0.1,
+  distance: 4,
   arrow: true,
   size: 'md',
 });
@@ -135,7 +138,7 @@ const { popupStyle, actualPlacement } = useOverlayPosition({
   visible,
   placement: () => props.placement,
   target: teleportTarget,
-  gap: 4,
+  gap: () => props.distance ?? 4,
   arrowKeepout: 14, // 箭头限位 = 半盒(8) + 圆角余量（JS 端 clamp）
 });
 

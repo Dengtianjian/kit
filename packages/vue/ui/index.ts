@@ -94,6 +94,7 @@ export { default as KNavBar } from "./components/navigation/NavBar/NavBar.vue";
 export { default as KTabBar } from "./components/navigation/TabBar/TabBar.vue";
 export { default as KTabBarCapsule } from "./components/navigation/TabBar/Capsule.vue";
 export { default as KProgress } from "./components/feedback/Progress/Progress.vue";
+export { default as KProgressGroup } from "./components/feedback/Progress/Group.vue";
 export { default as KResult } from "./components/feedback/Result/Result.vue";
 export { default as KRate } from "./components/data-entry/Rate/Rate.vue";
 export { default as KSlider } from "./components/data-entry/Slider/Slider.vue";
@@ -362,9 +363,16 @@ export type {
 export type { KNavBarPart } from "./components/navigation/NavBar/types";
 export type { KTabBarChild, KTabBarItem, KTabBarItemRenderScope, KTabBarPart } from "./components/navigation/TabBar/types";
 export type {
+  KProgressColor,
+  KProgressGapPosition,
+  KProgressInfoPosition,
+  KProgressItem,
+  KProgressItemsStack,
+  KProgressLinecap,
   KProgressRenderScope,
   KProgressSize,
   KProgressStatus,
+  KProgressStrokeColor,
   KProgressType,
 } from "./components/feedback/Progress/Progress.vue";
 export type { KResultRenderScope, KResultStatus } from "./components/feedback/Result/Result.vue";

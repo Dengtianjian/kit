@@ -110,6 +110,7 @@ const COMPONENT_FILE: Record<string, string> = {
   KPopup: "overlay/Popup/Popup",
   KPreview: "data-display/Preview/Preview",
   KProgress: "feedback/Progress/Progress",
+  KProgressGroup: "feedback/Progress/Group",
   KPullToRefresh: "overlay/PullToRefresh/PullToRefresh",
   KQRCode: "data-display/QRCode/QRCode",
   KRadio: "data-entry/Radio/Radio",

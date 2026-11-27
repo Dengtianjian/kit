@@ -69,7 +69,8 @@ export function useOverlayPosition(opts: {
   placement: () => KOverlayPlacement;
   /** 出口容器：HTMLElement = absolute 进容器文档流；'body' = fixed + scroll 跟随 */
   target: Ref<HTMLElement | string>;
-  gap?: number;
+  /** 锚点与弹层间距；函数形式支持响应式 */
+  gap?: number | (() => number);
   /** 箭头限位：距弹层角的最小保留距离（箭头半盒 + 圆角余量），JS 端 clamp（CSS clamp 混百分比在 left/top 上不生效） */
   arrowKeepout?: number;
 }) {
@@ -81,11 +82,12 @@ export function useOverlayPosition(opts: {
     const a = opts.anchorRect?.() ?? opts.anchor.value?.getBoundingClientRect();
     const p = opts.popup.value;
     if (!a || !p) return;
+    const gap = typeof opts.gap === 'function' ? opts.gap() : opts.gap ?? 4;
     const rect = computeOverlayPosition(
       a,
       { width: p.offsetWidth, height: p.offsetHeight },
       opts.placement(),
-      opts.gap ?? 4,
+      gap,
       { width: window.innerWidth, height: window.innerHeight },
     );
     actualPlacement.value = rect.placement;
