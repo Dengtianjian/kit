@@ -8,33 +8,32 @@
     ref="rootEl"
     v-bind="rootAttrs"
     class="k-mentions"
-    :class="[
-      `k-mentions--${size}`,
-      `k-mentions--${resolvedVariant}`,
-      {
-        'is-disabled': disabled,
-        'is-open': open,
-        'is-readonly': readonly,
-        'k-mentions--error': effectiveStatus === 'error',
-        'k-mentions--warning': effectiveStatus === 'warning',
-      },
-      classNames?.root,
-    ]"
+    :class="classNames?.root"
     :style="styles?.root"
   >
-    <textarea
-      ref="textareaEl"
-      v-bind="textareaAttrs"
-      class="k-mentions__textarea"
+    <slot
+      v-if="$slots.trigger"
+      name="trigger"
+      :value="model"
+      :attrs="triggerAriaAttrs"
+      :focus="focusTrigger"
+    />
+    <KInput
+      v-else
+      ref="inputRef"
+      class="k-mentions__control"
       :class="classNames?.textarea"
       :style="styles?.textarea"
-      :value="model"
-      :placeholder="placeholder"
+      type="textarea"
+      :model-value="model"
       :rows="rows"
+      :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
       :maxlength="maxlength"
-      v-on="textareaOn"
+      :size="size"
+      :status="effectiveStatus"
+      :variant="resolvedVariant"
     />
     <Teleport :to="teleportTarget" defer>
       <Transition name="k-mentions-drop">
@@ -44,33 +43,75 @@
           v-bind="popupAttrs"
           class="k-mentions__popup"
           :class="classNames?.popup"
-          :style="[{ width: popupWidth || undefined }, popupStyle, styles?.popup]"
+          :style="[popupStyle, styles?.popup]"
         >
+          <div v-if="$slots.header" class="k-mentions__header" :class="classNames?.header" :style="styles?.header">
+            <slot name="header" />
+          </div>
           <span
-            v-if="!filteredOptions.length"
-            class="k-mentions__empty"
-            :class="classNames?.empty"
-            :style="styles?.empty"
-          >{{ notFoundContent }}</span>
-          <template v-else>
+            ref="listEl"
+            class="k-mentions__list k-scrollbar"
+            :class="classNames?.list"
+            :style="styles?.list"
+            v-on="listOn"
+          >
             <span
-              v-for="(option, i) in filteredOptions"
-              :key="String(option.value)"
-              v-bind="optionAttrs(option, i)"
-              class="k-mentions__option"
-              :class="[
-                { 'is-active': i === activeIndex, 'is-disabled': option.disabled },
-                classNames?.option,
-              ]"
-              :style="styles?.option"
-              v-on="optionOn(option, i)"
-            >
-              <slot name="option" :option="option" :active="i === activeIndex">
-                <span class="k-mentions__option-label">{{ option.label }}</span>
-                <span v-if="option.value !== option.label" class="k-mentions__option-value">{{ option.value }}</span>
-              </slot>
-            </span>
-          </template>
+              v-if="!filteredOptions.length"
+              class="k-mentions__empty"
+              :class="classNames?.empty"
+              :style="styles?.empty"
+            >{{ isLoading ? '加载中…' : notFoundContent }}</span>
+            <template v-else-if="virtualActive">
+              <span class="k-mentions__virtual" :style="{ height: `${virtualLayout.total}px` }">
+                <span
+                  v-for="item in virtualWindow"
+                  :key="item.index"
+                  class="k-mentions__vrow"
+                  :data-vrow-index="item.index"
+                  :style="{ transform: `translateY(${item.top}px)` }"
+                >
+                  <span
+                    v-bind="optionAttrs(item.option, item.index)"
+                    class="k-mentions__option"
+                    :class="[
+                      { 'is-active': item.index === activeIndex, 'is-disabled': item.option.disabled },
+                      classNames?.option,
+                    ]"
+                    :style="styles?.option"
+                    v-on="optionOn(item.option, item.index)"
+                  >
+                    <slot name="option" :option="item.option" :active="item.index === activeIndex">
+                      <span class="k-mentions__option-label">{{ item.option.label }}</span>
+                      <span v-if="item.option.value !== item.option.label" class="k-mentions__option-value">{{ item.option.value }}</span>
+                    </slot>
+                  </span>
+                </span>
+              </span>
+            </template>
+            <template v-else>
+              <span
+                v-for="(option, i) in filteredOptions"
+                :key="String(option.value)"
+                v-bind="optionAttrs(option, i)"
+                class="k-mentions__option"
+                :class="[
+                  { 'is-active': i === activeIndex, 'is-disabled': option.disabled },
+                  classNames?.option,
+                ]"
+                :style="styles?.option"
+                v-on="optionOn(option, i)"
+              >
+                <slot name="option" :option="option" :active="i === activeIndex">
+                  <span class="k-mentions__option-label">{{ option.label }}</span>
+                  <span v-if="option.value !== option.label" class="k-mentions__option-value">{{ option.value }}</span>
+                </slot>
+              </span>
+            </template>
+            <span v-if="isLoading && filteredOptions.length" class="k-mentions__loading" aria-hidden="true">加载中…</span>
+          </span>
+          <div v-if="$slots.footer" class="k-mentions__footer" :class="classNames?.footer" :style="styles?.footer">
+            <slot name="footer" />
+          </div>
         </div>
       </Transition>
     </Teleport>
@@ -78,7 +119,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
 import { useOverlayPosition, usePopupDismiss, usePopupHost } from '../../../composables/usePopup';
 import { useCustomRender } from '../../../composables/useCustomRender';
@@ -86,6 +127,8 @@ import type { KRenderFn, KOnPack } from '../../../composables/useCustomRender';
 import { FORM_ITEM_KEY, FORM_KEY } from '../Form/context';
 import type { KFormVariant } from '../Form/context';
 import type { KSize } from '../../../utils/size';
+import { buildVirtualOffsets, getVariableVirtualRange } from '../../../utils/virtual';
+import KInput from '../Input/Input.vue';
 
 defineOptions({ name: 'KMentions' });
 
@@ -98,12 +141,21 @@ export interface KMentionsOption {
 
 export type KMentionsSize = Extract<KSize, 'sm' | 'md' | 'lg'>;
 export type KMentionsStatus = 'error' | 'warning';
-type MentionsPart = 'root' | 'textarea' | 'popup' | 'option' | 'empty';
+type MentionsPart =
+  | 'root'
+  | 'textarea'
+  | 'popup'
+  | 'list'
+  | 'header'
+  | 'footer'
+  | 'option'
+  | 'empty';
 
 export interface KMentionsRenderScope {
   value: string;
   pattern: string;
   open: boolean;
+  loading: boolean;
   activeIndex: number;
   options: KMentionsOption[];
   disabled: boolean;
@@ -112,9 +164,14 @@ export interface KMentionsRenderScope {
   status: KMentionsStatus | undefined;
   variant: 'outlined' | 'filled' | 'borderless' | 'underlined';
   rootAttrs: Record<string, unknown>;
+  /** 默认触发器语义/aria 包（自绘触发器可 spread 到原生控件） */
+  triggerAttrs: Record<string, unknown>;
+  focusTrigger: () => void;
   textareaAttrs: Record<string, unknown>;
   textareaOn: KOnPack;
   popupAttrs: Record<string, unknown>;
+  listAttrs: Record<string, unknown>;
+  listOn: KOnPack;
   optionAttrs: (option: KMentionsOption, index: number) => Record<string, unknown>;
   optionOn: (option: KMentionsOption, index: number) => KOnPack;
   pick: (option: KMentionsOption) => void;
@@ -131,10 +188,17 @@ interface KMentionsProps {
   readonly?: boolean;
   size?: KMentionsSize;
   status?: KMentionsStatus;
-  variant?: KFormVariant;
   maxlength?: number;
   notFoundContent?: string;
   filter?: (pattern: string, option: KMentionsOption) => boolean;
+  /** 异步候选：提供后忽略 options，按触发词防抖请求，请求期间弹层显示加载中 */
+  fetchOptions?: (pattern: string) => KMentionsOption[] | Promise<KMentionsOption[]>;
+  /** fetchOptions 防抖毫秒数 */
+  debounce?: number;
+  /** 业务侧加载态：与 fetchOptions 内部请求合并，空列表显示「加载中…」、有候选时在列表末尾显示加载行 */
+  loading?: boolean;
+  /** 候选虚拟滚动：只渲染可视窗口内的选项（列表滚动容器需有确定高度，弹层默认 220px） */
+  virtual?: boolean;
   ariaLabel?: string;
   render?: KRenderFn<KMentionsRenderScope>;
   classNames?: Partial<Record<MentionsPart, string>>;
@@ -150,6 +214,9 @@ const props = withDefaults(defineProps<KMentionsProps>(), {
   readonly: false,
   size: 'md',
   notFoundContent: '无匹配项',
+  debounce: 200,
+  loading: false,
+  virtual: false,
   ariaLabel: '提及输入',
 });
 
@@ -159,25 +226,81 @@ const emit = defineEmits<{
   search: [pattern: string];
   focus: [e: FocusEvent];
   blur: [e: FocusEvent];
+  /** 列表滚动到底（进入底部状态时触发一次） */
+  reachBottom: [];
 }>();
 
 const model = defineModel<string>({ default: '' });
 const formItem = inject(FORM_ITEM_KEY, null);
 const form = inject(FORM_KEY, null);
-const resolvedVariant = computed<KFormVariant>(() => props.variant ?? form?.variant.value ?? 'outlined');
+const resolvedVariant = computed<KFormVariant>(() => form?.variant.value ?? 'outlined');
 const slots = useSlots();
 const uid = useId();
 const rootEl = ref<HTMLElement | null>(null);
-const textareaEl = ref<HTMLTextAreaElement | null>(null);
+const inputRef = ref<{ inputEl?: HTMLTextAreaElement | HTMLInputElement | null } | null>(null);
 const popupEl = ref<HTMLElement | null>(null);
 const open = ref(false);
 const pattern = ref('');
 const triggerStart = ref(-1);
 const activeIndex = ref(-1);
-const popupWidth = ref('');
+const listEl = ref<HTMLElement | null>(null);
+const loading = ref(false);
+const remoteOptions = ref<KMentionsOption[]>([]);
 
 const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
+const isLoading = computed(() => loading.value || props.loading);
+
+/* ---------- 触发器：默认 KInput，或 #trigger 插槽里的原生控件 / contenteditable ---------- */
+type MentionsNativeTrigger = HTMLInputElement | HTMLTextAreaElement;
+type MentionsTrigger = MentionsNativeTrigger | HTMLElement;
+
+function isNativeTrigger(el: Element | null): el is MentionsNativeTrigger {
+  return !!el && (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement);
+}
+function isContentEditableTrigger(el: Element | null): el is HTMLElement {
+  if (!el || !(el instanceof HTMLElement)) return false;
+  const attr = el.getAttribute('contenteditable');
+  return el.isContentEditable || attr === '' || attr === 'true' || attr === 'plaintext-only';
+}
+function isEditableTrigger(el: Element | null): el is MentionsTrigger {
+  return isNativeTrigger(el) || isContentEditableTrigger(el);
+}
+function triggerElement(): MentionsTrigger | null {
+  if (!slots.trigger) return (inputRef.value?.inputEl as MentionsNativeTrigger | undefined) ?? null;
+  const root = rootEl.value;
+  if (!root) return null;
+  const found = root.querySelector<HTMLElement>('textarea, input, [contenteditable]:not([contenteditable="false"])');
+  return isEditableTrigger(found) ? found : null;
+}
+function readTriggerValue(el: MentionsTrigger): string {
+  return isNativeTrigger(el) ? el.value : (el.innerText ?? el.textContent ?? '');
+}
+function triggerText(): string {
+  const el = triggerElement();
+  if (!el) return model.value;
+  return readTriggerValue(el);
+}
+function triggerOffset(el: MentionsTrigger | null): number | null {
+  if (!el) return null;
+  if (isNativeTrigger(el)) return el.selectionStart ?? null;
+  try {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    const range = sel.getRangeAt(0);
+    if (!el.contains(range.startContainer)) return null;
+    const pre = range.cloneRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(range.startContainer, range.startOffset);
+    return pre.toString().length;
+  } catch {
+    return null;
+  }
+}
+function focusTrigger() {
+  triggerElement()?.focus();
+}
 const filteredOptions = computed(() => {
+  if (props.fetchOptions) return remoteOptions.value;
   const p = pattern.value.toLowerCase();
   return props.options.filter((option) => {
     if (option.disabled) return true;
@@ -188,12 +311,131 @@ const filteredOptions = computed(() => {
   });
 });
 
+/* ---------- 虚拟滚动：选项定高估算（含行间 1px 上下内边距），渲染后按实测修正 ---------- */
+const OPTION_ESTIMATE = 38;
+const virtualActive = computed(() => props.virtual && filteredOptions.value.length > 0);
+const virtualHeights = ref<Record<number, number>>({});
+const virtualScrollTop = ref(0);
+const virtualViewport = ref(0);
+
+const virtualRowHeights = computed(() => {
+  const rows = filteredOptions.value;
+  const heights = new Array<number>(rows.length);
+  for (let i = 0; i < rows.length; i += 1) heights[i] = virtualHeights.value[i] ?? OPTION_ESTIMATE;
+  return heights;
+});
+const virtualLayout = computed(() =>
+  buildVirtualOffsets(virtualRowHeights.value, filteredOptions.value.length, OPTION_ESTIMATE),
+);
+const virtualRange = computed(() =>
+  getVariableVirtualRange(
+    virtualScrollTop.value,
+    virtualViewport.value || 320,
+    virtualLayout.value.offsets,
+    4,
+  ),
+);
+const virtualWindow = computed(() => {
+  if (!virtualActive.value) return [];
+  const start = virtualRange.value.start;
+  return filteredOptions.value.slice(start, virtualRange.value.end).map((option, i) => ({
+    option,
+    index: start + i,
+    top: virtualLayout.value.offsets[start + i] ?? 0,
+  }));
+});
+
+function measureVirtualRows() {
+  const el = listEl.value;
+  if (!el) return;
+  const nodes = el.querySelectorAll<HTMLElement>('[data-vrow-index]');
+  if (!nodes.length) return;
+  let changed = false;
+  const next = { ...virtualHeights.value };
+  nodes.forEach((node) => {
+    const index = Number(node.dataset.vrowIndex);
+    const height = node.offsetHeight;
+    if (height > 0 && next[index] !== height) {
+      next[index] = height;
+      changed = true;
+    }
+  });
+  if (changed) virtualHeights.value = next;
+}
+
+const atBottom = ref(false);
+/** 同步滚动位置 / 视口高；进入底部状态时抛 reachBottom（打开时静默初始化） */
+function syncListState(emitEdges = true) {
+  const el = listEl.value;
+  if (!el) return;
+  virtualScrollTop.value = el.scrollTop;
+  virtualViewport.value = el.clientHeight;
+  const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+  if (emitEdges && bottom && !atBottom.value) emit('reachBottom');
+  atBottom.value = bottom;
+}
+
+function onListScroll() {
+  syncListState();
+  if (virtualActive.value) nextTick(measureVirtualRows);
+}
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+let requestId = 0;
+
+function cancelSearch() {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
+  requestId += 1;
+}
+
+function runFetch(query: string) {
+  cancelSearch();
+  const id = requestId;
+  loading.value = true;
+  remoteOptions.value = [];
+  activeIndex.value = -1;
+  searchTimer = setTimeout(async () => {
+    searchTimer = null;
+    try {
+      const result = await props.fetchOptions?.(query);
+      if (id !== requestId) return;
+      remoteOptions.value = Array.isArray(result) ? result : [];
+      activeIndex.value = remoteOptions.value.findIndex((o) => !o.disabled);
+    } catch {
+      if (id === requestId) remoteOptions.value = [];
+    } finally {
+      if (id === requestId) loading.value = false;
+    }
+    nextTick(place);
+  }, Math.max(0, props.debounce));
+}
+
 const { teleportTarget, popupClasses } = usePopupHost();
 let mirrorEl: HTMLDivElement | null = null;
 
 function caretRect(index: number): DOMRect | null {
-  const ta = textareaEl.value;
+  const ta = triggerElement();
   if (!ta || index < 0 || typeof document === 'undefined') return null;
+  // 富文本触发器：选区矩形直接给光标位（锚定当前光标，不做镜像）
+  if (!isNativeTrigger(ta)) {
+    try {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount) {
+        const range = sel.getRangeAt(0).cloneRange();
+        if (ta.contains(range.startContainer)) {
+          range.collapse(true);
+          const rect = range.getBoundingClientRect();
+          if (rect && (rect.width || rect.height)) return rect;
+        }
+      }
+    } catch {
+      // 选区 API 不可用时退回元素矩形
+    }
+    return ta.getBoundingClientRect();
+  }
   if (!mirrorEl) {
     mirrorEl = document.createElement('div');
     mirrorEl.setAttribute('aria-hidden', 'true');
@@ -216,7 +458,7 @@ function caretRect(index: number): DOMRect | null {
   style.zIndex = '-1';
   style.margin = '0';
   style.boxSizing = 'border-box';
-  style.whiteSpace = 'pre-wrap';
+  style.whiteSpace = ta instanceof HTMLInputElement ? 'pre' : 'pre-wrap';
   style.borderStyle = 'solid';
   style.borderColor = 'transparent';
   style.borderWidth = `${cs.borderTopWidth} ${cs.borderRightWidth} ${cs.borderBottomWidth} ${cs.borderLeftWidth}`;
@@ -255,15 +497,9 @@ const popupAttrs = computed(() => ({
   id: `${uid}-listbox`,
 }));
 
-function syncWidth() {
-  const width = rootEl.value?.offsetWidth;
-  if (width) popupWidth.value = `${Math.round(width)}px`;
-}
-
 function detectTrigger() {
-  const el = textareaEl.value;
-  const text = el?.value ?? model.value ?? '';
-  const caret = el?.selectionStart ?? text.length;
+  const text = triggerText();
+  const caret = triggerOffset(triggerElement()) ?? text.length;
   const before = text.slice(0, caret);
   const index = before.lastIndexOf(props.trigger);
   if (index < 0) {
@@ -282,17 +518,26 @@ function detectTrigger() {
   }
   triggerStart.value = index;
   pattern.value = query;
-  activeIndex.value = filteredOptions.value.findIndex((o) => !o.disabled);
   open.value = true;
   emit('search', query);
-  nextTick(() => {
-    syncWidth();
-    place();
-  });
+  if (props.fetchOptions) {
+    runFetch(query);
+  } else {
+    activeIndex.value = filteredOptions.value.findIndex((o) => !o.disabled);
+  }
+  nextTick(place);
 }
 
+let suppressInput = false;
+
 function onInput(e: Event) {
-  const value = (e.target as HTMLTextAreaElement).value;
+  if (suppressInput) {
+    suppressInput = false;
+    return;
+  }
+  const el = e.target as HTMLElement | null;
+  if (!isEditableTrigger(el)) return;
+  const value = readTriggerValue(el);
   model.value = value;
   emit('change', value);
   formItem?.onFieldChange();
@@ -302,7 +547,10 @@ function onInput(e: Event) {
 function setOpen(value: boolean) {
   if (props.disabled || props.readonly) return;
   open.value = value;
-  if (value) nextTick(syncWidth);
+  if (!value) {
+    cancelSearch();
+    loading.value = false;
+  }
 }
 
 function close() {
@@ -310,27 +558,67 @@ function close() {
   pattern.value = '';
   triggerStart.value = -1;
   activeIndex.value = -1;
+  cancelSearch();
+  loading.value = false;
+  remoteOptions.value = [];
+  atBottom.value = false;
 }
 
 usePopupDismiss(open, close, () => [rootEl.value, popupEl.value]);
 
+function setCaretOffset(el: HTMLElement, offset: number) {
+  try {
+    const sel = window.getSelection();
+    if (!sel) return;
+    const range = document.createRange();
+    const node = el.firstChild;
+    if (node && node.nodeType === Node.TEXT_NODE) {
+      range.setStart(node, Math.min(offset, (node as Text).length));
+      range.collapse(true);
+    } else {
+      range.selectNodeContents(el);
+      range.collapse(false);
+    }
+    sel.removeAllRanges();
+    sel.addRange(range);
+  } catch {
+    // 选区 API 不可用时只保留文本结果
+  }
+}
+
+/** 回写触发器文本：原生控件走 value + 原生 input 事件，contenteditable 走 textContent */
+function writeTriggerText(el: MentionsTrigger, nextText: string, caret: number, data: string) {
+  suppressInput = true;
+  try {
+    if (isNativeTrigger(el)) {
+      el.value = nextText;
+      el.setSelectionRange(caret, caret);
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data }));
+    } else {
+      el.textContent = nextText;
+      setCaretOffset(el, caret);
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data }));
+    }
+  } finally {
+    suppressInput = false;
+  }
+}
+
 function pick(option: KMentionsOption) {
   if (option.disabled) return;
-  const el = textareaEl.value;
-  const text = el?.value ?? model.value ?? '';
-  const caret = el?.selectionStart ?? text.length;
+  const el = triggerElement();
+  const text = triggerText();
+  const caret = triggerOffset(el) ?? text.length;
   const start = triggerStart.value >= 0 ? triggerStart.value : caret;
   const insert = `${props.trigger}${option.label} `;
-  model.value = text.slice(0, start) + insert + text.slice(caret);
-  emit('change', model.value);
+  const nextText = text.slice(0, start) + insert + text.slice(caret);
+  if (el) writeTriggerText(el, nextText, start + insert.length, insert);
+  model.value = nextText;
+  emit('change', nextText);
   emit('select', option);
   formItem?.onFieldChange();
   close();
-  nextTick(() => {
-    const nextCaret = start + insert.length;
-    el?.focus();
-    el?.setSelectionRange(nextCaret, nextCaret);
-  });
+  nextTick(focusTrigger);
 }
 
 function moveActive(dir: 1 | -1) {
@@ -342,11 +630,32 @@ function moveActive(dir: 1 | -1) {
     if (!list[next].disabled) break;
   }
   activeIndex.value = next;
+  if (virtualActive.value) {
+    nextTick(() => {
+      scrollActiveIntoView();
+      measureVirtualRows();
+    });
+    return;
+  }
   nextTick(() => {
     popupEl.value
       ?.querySelector<HTMLElement>('.k-mentions__option.is-active')
       ?.scrollIntoView({ block: 'nearest' });
   });
+}
+
+/** 键盘高亮行可能在虚拟窗口外：按偏移直接滚列表，不依赖该行已渲染 */
+function scrollActiveIntoView() {
+  const index = activeIndex.value;
+  const el = listEl.value;
+  if (index < 0 || !el) return;
+  const top = virtualLayout.value.offsets[index] ?? 0;
+  const height = virtualRowHeights.value[index] ?? OPTION_ESTIMATE;
+  if (top < el.scrollTop) el.scrollTop = top;
+  else if (top + height > el.scrollTop + el.clientHeight) {
+    el.scrollTop = top + height - el.clientHeight;
+  }
+  syncListState(false);
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -398,9 +707,34 @@ watch(filteredOptions, (list) => {
   }
 });
 
+watch(pattern, () => {
+  nextTick(() => {
+    if (!listEl.value) return;
+    listEl.value.scrollTop = 0;
+    syncListState(false);
+  });
+});
+
+watch([filteredOptions, virtualActive], () => {
+  if (!open.value) return;
+  // 选项集合变化：缓存行高按旧下标失效，重新实测
+  virtualHeights.value = {};
+  nextTick(() => {
+    syncListState(false);
+    if (virtualActive.value) measureVirtualRows();
+  });
+});
+
+watch(open, (value) => {
+  if (!value) return;
+  nextTick(() => {
+    syncListState(false);
+    if (virtualActive.value) measureVirtualRows();
+  });
+});
+
 const rootAttrs = { 'data-part': 'root' };
-const textareaAttrs = computed(() => ({
-  id: formItem?.controlId,
+const triggerAriaAttrs = computed(() => ({
   role: 'combobox',
   'aria-label': props.ariaLabel,
   'aria-autocomplete': 'list',
@@ -408,9 +742,15 @@ const textareaAttrs = computed(() => ({
   'aria-controls': open.value ? `${uid}-listbox` : undefined,
   'aria-activedescendant':
     open.value && activeIndex.value >= 0 ? `${uid}-option-${activeIndex.value}` : undefined,
+}));
+const textareaAttrs = computed(() => ({
+  id: formItem?.controlId,
+  ...triggerAriaAttrs.value,
   'aria-invalid': formItem?.invalid.value || undefined,
   'aria-describedby': formItem?.describedBy.value,
 }));
+const listAttrs = { 'data-part': 'list' };
+const listOn: KOnPack = { scroll: onListScroll };
 const textareaOn: KOnPack = {
   input: onInput,
   keydown: (e) => onKeydown(e as KeyboardEvent),
@@ -421,6 +761,45 @@ const textareaOn: KOnPack = {
     if (open.value) place();
   },
 };
+
+/** 默认模板走根节点事件委托：内置 KInput 与插槽内的原生控件共用同一套监听 */
+function syncTriggerAria() {
+  const el = triggerElement();
+  if (!el) return;
+  for (const [key, value] of Object.entries(triggerAriaAttrs.value)) {
+    if (value === undefined || value === null || value === false) el.removeAttribute(key);
+    else el.setAttribute(key, String(value));
+  }
+}
+function onTriggerKeydown(e: Event) {
+  onKeydown(e as KeyboardEvent);
+}
+function onTriggerFocus(e: Event) {
+  onFocus(e as FocusEvent);
+}
+function onTriggerBlur(e: Event) {
+  onBlur(e as FocusEvent);
+}
+function onTriggerClick() {
+  detectTrigger();
+}
+function onTriggerScroll() {
+  if (open.value) place();
+}
+watch(triggerAriaAttrs, () => nextTick(syncTriggerAria));
+watch(() => !!slots.trigger, () => nextTick(syncTriggerAria));
+
+onMounted(() => {
+  const root = rootEl.value;
+  if (!root) return;
+  root.addEventListener('input', onInput);
+  root.addEventListener('keydown', onTriggerKeydown);
+  root.addEventListener('focusin', onTriggerFocus);
+  root.addEventListener('focusout', onTriggerBlur);
+  root.addEventListener('click', onTriggerClick);
+  root.addEventListener('scroll', onTriggerScroll, true);
+  syncTriggerAria();
+});
 function optionAttrs(option: KMentionsOption, index: number) {
   return {
     id: `${uid}-option-${index}`,
@@ -448,6 +827,7 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KMent
     value: model.value,
     pattern: pattern.value,
     open: open.value,
+    loading: isLoading.value,
     activeIndex: activeIndex.value,
     options: filteredOptions.value,
     disabled: props.disabled,
@@ -456,9 +836,13 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KMent
     status: effectiveStatus.value,
     variant: resolvedVariant.value,
     rootAttrs,
+    triggerAttrs: triggerAriaAttrs.value,
+    focusTrigger,
     textareaAttrs: textareaAttrs.value,
     textareaOn,
     popupAttrs: popupAttrs.value,
+    listAttrs,
+    listOn,
     optionAttrs,
     optionOn,
     pick,
@@ -468,12 +852,25 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KMent
 );
 
 defineSlots<{
+  /** 自定义触发器：内部自动探测原生 input/textarea/contenteditable 取光标 */
+  trigger?(scope: { value: string; attrs: Record<string, unknown>; focus: () => void }): VNodeChild;
+  header?(): VNodeChild;
+  footer?(): VNodeChild;
   option?(scope: { option: KMentionsOption; active: boolean }): VNodeChild;
   render?(scope: KMentionsRenderScope): VNodeChild;
 }>();
 
 onBeforeUnmount(() => {
   close();
+  const root = rootEl.value;
+  if (root) {
+    root.removeEventListener('input', onInput);
+    root.removeEventListener('keydown', onTriggerKeydown);
+    root.removeEventListener('focusin', onTriggerFocus);
+    root.removeEventListener('focusout', onTriggerBlur);
+    root.removeEventListener('click', onTriggerClick);
+    root.removeEventListener('scroll', onTriggerScroll, true);
+  }
   mirrorEl?.remove();
   mirrorEl = null;
 });
@@ -481,12 +878,6 @@ onBeforeUnmount(() => {
 
 <style>
 .k-mentions {
-  --k-mentions-height: var(--k-control-height);
-  --k-mentions-radius: var(--k-border-radius);
-  --k-mentions-border: var(--k-color-border);
-  --k-mentions-bg: var(--k-color-bg-container);
-  --k-mentions-focus-border: var(--k-color-primary);
-
   position: relative;
   display: inline-flex;
   width: 100%;
@@ -499,77 +890,49 @@ onBeforeUnmount(() => {
 .k-mentions *::after {
   box-sizing: border-box;
 }
-.k-mentions__textarea {
-  width: 100%;
-  min-height: calc(var(--k-mentions-height) * 1.5);
-  padding: var(--k-size-xs) var(--k-size-sm);
-  border: var(--k-line-width) solid var(--k-mentions-border);
-  border-radius: var(--k-mentions-radius);
-  outline: none;
-  background: var(--k-mentions-bg);
-  color: var(--k-color-text);
-  font-family: inherit;
-  font-size: var(--k-input-font-size);
-  line-height: var(--k-line-height);
-  resize: vertical;
-  transition:
-    border-color var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
-    box-shadow var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
-}
-.k-mentions__textarea::placeholder {
-  color: var(--k-color-text-tertiary);
-}
-.k-mentions__textarea:hover {
-  border-color: var(--k-color-primary-hover);
-}
-.k-mentions__textarea:focus {
-  border-color: var(--k-mentions-focus-border);
-  box-shadow: 0 0 0 var(--k-control-outline-width) var(--k-control-outline);
-}
-.k-mentions.is-disabled .k-mentions__textarea {
-  cursor: not-allowed;
-  color: var(--k-color-text-secondary);
-  background: var(--k-color-fill-secondary);
-}
-.k-mentions--error .k-mentions__textarea { border-color: var(--k-color-error); }
-.k-mentions--warning .k-mentions__textarea { border-color: var(--k-color-warning); }
-.k-mentions--filled {
-  --k-mentions-bg: var(--k-color-fill-tertiary);
-  --k-mentions-border: transparent;
-}
-.k-mentions--borderless {
-  --k-mentions-bg: transparent;
-  --k-mentions-border: transparent;
-}
-.k-mentions--underlined {
-  --k-mentions-bg: transparent;
-}
-.k-mentions--underlined .k-mentions__textarea {
-  border-width: 0 0 var(--k-line-width);
-  border-radius: 0;
-}
-.k-mentions--filled .k-mentions__textarea:focus,
-.k-mentions--borderless .k-mentions__textarea:focus,
-.k-mentions--underlined .k-mentions__textarea:focus {
-  box-shadow: none;
-}
-.k-mentions--filled .k-mentions__textarea:hover,
-.k-mentions--borderless .k-mentions__textarea:hover {
-  border-color: transparent;
-}
-.k-mentions--sm .k-mentions__textarea { padding: 4px var(--k-size-xs); }
-.k-mentions--lg .k-mentions__textarea { padding: var(--k-size-sm) var(--k-size); }
 
 .k-mentions__popup {
   z-index: var(--k-z-index-popup);
-  min-width: 180px;
-  max-height: 220px;
+  /* 内容撑开：max-content 不受锚点右侧剩余空间影响，再由 max-width 收进视口 */
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: min(200px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: 320px;
   padding: var(--k-popup-padding);
-  overflow-y: auto;
+  font-size: var(--k-font-size);
   border: var(--k-line-width) solid var(--k-color-border-secondary);
   border-radius: var(--k-border-radius);
   background: var(--k-color-bg-elevated);
   box-shadow: var(--k-box-shadow-secondary);
+}
+.k-mentions__list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.k-mentions__header,
+.k-mentions__footer {
+  flex: none;
+  padding: var(--k-size-xs) var(--k-popup-item-padding-x);
+}
+.k-mentions__header {
+  border-bottom: var(--k-line-width) solid var(--k-color-split);
+}
+.k-mentions__footer {
+  border-top: var(--k-line-width) solid var(--k-color-split);
+}
+/* 虚拟滚动：容器撑总高，窗口内行绝对定位（translateY 由行高前缀和算出） */
+.k-mentions__virtual {
+  position: relative;
+  display: block;
+}
+.k-mentions__vrow {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  padding-block: 1px;
 }
 .k-mentions__option + .k-mentions__option {
   margin-block-start: 2px;
@@ -578,10 +941,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: var(--k-size-xs);
-  min-height: var(--k-popup-item-height);
-  padding: 0 var(--k-popup-item-padding-x);
+  min-height: 36px;
+  padding: var(--k-size-xxs) var(--k-popup-item-padding-x);
   border-radius: var(--k-border-radius-sm);
   color: var(--k-color-text);
+  line-height: var(--k-line-height);
   cursor: pointer;
 }
 .k-mentions__option:hover,
@@ -600,13 +964,27 @@ onBeforeUnmount(() => {
 }
 .k-mentions__option-value {
   color: var(--k-color-text-tertiary);
-  font-size: var(--k-font-size-sm);
 }
 .k-mentions__empty {
   display: block;
   padding: var(--k-size-xs);
   color: var(--k-color-text-tertiary);
-  font-size: var(--k-font-size-sm);
   text-align: center;
+}
+/* 加载行吸在滚动区底部：虚拟模式下内容在占位高度之后，不吸底时用户看不到 */
+.k-mentions__loading {
+  position: sticky;
+  bottom: 0;
+  display: block;
+  padding: var(--k-size-xs);
+  color: var(--k-color-text-tertiary);
+  text-align: center;
+  background: var(--k-color-bg-elevated);
+}
+@media (max-width: 767px) {
+  .k-mentions__popup {
+    /* 软键盘弹出后可视高度变矮，按可视区比例留出输入框本身的位置 */
+    max-height: min(220px, 40vh);
+  }
 }
 </style>

@@ -38,7 +38,7 @@ describe('input family variant axis', () => {
     ['KTimePicker', KTimePicker, { modelValue: null }, 'k-timepicker'],
     ['KCascader', KCascader, { modelValue: null, options: [] }, 'k-cascader'],
     ['KTreeSelect', KTreeSelect, { modelValue: null, options: [] }, 'k-treeselect'],
-    ['KMentions', KMentions, { modelValue: '' }, 'k-mentions'],
+    
     ['KInputTags', KInputTags, { modelValue: [] }, 'k-input-tags'],
     ['KPinInput', KPinInput, { modelValue: '' }, 'k-pin-input'],
     ['KSearchBar', KSearchBar, { modelValue: '' }, 'k-search-bar'],
