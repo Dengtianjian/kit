@@ -14,6 +14,7 @@
         'is-range': isRange,
         'is-disabled': disabled,
         'is-readonly': readonly,
+        'is-dragging': dragging,
         'is-with-marks': markEntries.length > 0,
         'k-slider--error': effectiveStatus === 'error',
         'k-slider--warning': effectiveStatus === 'warning',
@@ -24,6 +25,13 @@
     role="group"
     :aria-label="ariaLabel"
   >
+    <span
+      v-if="$slots.prefix"
+      data-part="prefix"
+      class="k-slider__affix"
+      :class="classNames?.prefix"
+      :style="styles?.prefix"
+    ><slot name="prefix" /></span>
     <div
       ref="railEl"
       v-bind="railAttrs"
@@ -35,7 +43,7 @@
       <div
         data-part="track"
         class="k-slider__track"
-        :class="classNames?.track"
+        :class="[classNames?.track, { 'is-draggable': trackDraggable }]"
         :style="[activeStyle, styles?.track]"
       />
       <span
@@ -50,18 +58,27 @@
         <span v-if="m.label" class="k-slider__mark-label" :style="m.style">{{ m.label }}</span>
       </span>
       <span
+        v-for="stop in stopValues"
+        :key="`stop-${stop}`"
+        data-part="stop-dot"
+        class="k-slider__stop-dot"
+        :class="{ 'is-reached': isStopReached(stop) }"
+        :style="markStyle(percentOf(stop))"
+        aria-hidden="true"
+      />
+      <span
         v-for="(v, i) in values"
         :key="i"
         data-part="thumb"
         class="k-slider__thumb-wrap"
-        :class="classNames?.thumb"
+        :class="[classNames?.thumb, { 'is-disabled': isThumbDisabled(i) }]"
         :style="[thumbStyle(i), styles?.thumb]"
       >
         <span
           :ref="(el) => setThumbRef(el as HTMLElement | null, i)"
           v-bind="thumbAttrs(i)"
           class="k-slider__thumb"
-          :class="[{ 'is-active': activeThumb === i }, classNames?.thumb]"
+          :class="[{ 'is-active': activeThumb === i, 'is-disabled': isThumbDisabled(i) }, classNames?.thumb]"
           v-on="thumbOn(i)"
         />
         <span
@@ -73,11 +90,18 @@
         >{{ tooltipText(v) }}</span>
       </span>
     </div>
+    <span
+      v-if="$slots.suffix"
+      data-part="suffix"
+      class="k-slider__affix"
+      :class="classNames?.suffix"
+      :style="styles?.suffix"
+    ><slot name="suffix" /></span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, ref, useSlots } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, ref, useSlots } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
 import { FORM_ITEM_KEY } from '../Form/context';
 import { useCustomRender } from '../../../composables/useCustomRender';
@@ -86,12 +110,12 @@ import type { KSize } from '../../../utils/size';
 
 defineOptions({ name: 'KSlider' });
 
-export type KSliderValue = number | [number, number];
+export type KSliderValue = number | number[];
 export type KSliderSize = Extract<KSize, 'sm' | 'md' | 'lg'>;
 export type KSliderStatus = 'error' | 'warning';
 export type KSliderTooltip = boolean | 'always' | 'hover';
 export type KSliderMark = string | { label?: string; style?: CSSProperties };
-type SliderPart = 'root' | 'rail' | 'track' | 'thumb' | 'tooltip' | 'mark';
+type SliderPart = 'root' | 'prefix' | 'suffix' | 'rail' | 'track' | 'thumb' | 'tooltip' | 'mark';
 
 interface MarkEntry {
   value: number;
@@ -110,7 +134,9 @@ export interface KSliderRenderScope {
   min: number;
   max: number;
   step: number;
+  stops: number[];
   activeThumb: number | null;
+  isThumbDisabled: (index: number) => boolean;
   rootAttrs: Record<string, unknown>;
   railAttrs: Record<string, unknown>;
   railOn: KOnPack;
@@ -132,6 +158,10 @@ interface KSliderProps {
   size?: KSliderSize;
   status?: KSliderStatus;
   marks?: Record<number, KSliderMark>;
+  stops?: number[];
+  addable?: boolean;
+  draggableTrack?: boolean;
+  disabledValues?: number[];
   showTooltip?: KSliderTooltip;
   tooltipFormatter?: (value: number) => string;
   ariaLabel?: string;
@@ -150,6 +180,10 @@ const props = withDefaults(defineProps<KSliderProps>(), {
   disabled: false,
   readonly: false,
   size: 'md',
+  stops: () => [],
+  addable: false,
+  draggableTrack: false,
+  disabledValues: () => [],
   showTooltip: 'hover',
   ariaLabel: '滑块',
 });
@@ -178,35 +212,67 @@ const effectiveStatus = computed(() => props.status ?? formItem?.status.value);
 function clamp(v: number) {
   return Math.min(max.value, Math.max(min.value, v));
 }
-function snap(v: number) {
-  const steps = Math.round((clamp(v) - min.value) / step.value);
-  return Number((min.value + steps * step.value).toFixed(10));
-}
-function toValues(value: KSliderValue): [number, number] {
-  if (isRange.value) {
-    if (Array.isArray(value)) return [clamp(value[0]), clamp(value[1])];
-    return [min.value, clamp(Number(value) || min.value)];
-  }
-  return [clamp(Array.isArray(value) ? value[0] : Number(value) || min.value), min.value];
+function toNumber(value: unknown) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : min.value;
 }
 const values = computed<number[]>(() => {
-  const pair = toValues(model.value);
-  if (!isRange.value) return [pair[0]];
-  return pair[0] <= pair[1] ? pair : [pair[1], pair[0]];
+  if (Array.isArray(model.value)) {
+    const list = model.value.map((n) => clamp(toNumber(n)));
+    return list.length > 1 ? list.sort((a, b) => a - b) : list;
+  }
+  if (props.range) return [min.value, clamp(toNumber(model.value))];
+  return [clamp(toNumber(model.value))];
 });
+const trackDraggable = computed(
+  () => props.draggableTrack && values.value.length === 2 && !props.disabled && !props.readonly,
+);
+const stopValues = computed<number[]>(() => {
+  const set = new Set<number>();
+  for (const raw of props.stops ?? []) {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= min.value && n <= max.value) set.add(n);
+  }
+  return [...set].sort((a, b) => a - b);
+});
+function snap(v: number, lower = min.value, upper = max.value) {
+  const clamped = Math.min(upper, Math.max(lower, v));
+  const stops = stopValues.value.filter((stop) => stop >= lower && stop <= upper);
+  if (stops.length) {
+    return stops.reduce((best, stop) =>
+      Math.abs(stop - clamped) < Math.abs(best - clamped) ? stop : best);
+  }
+  const steps = Math.round((clamped - min.value) / step.value);
+  return Number((min.value + steps * step.value).toFixed(10));
+}
+function isStopReached(value: number) {
+  const list = values.value;
+  const lo = list.length < 2 ? min.value : list[0];
+  const hi = list.length < 2 ? list[0] : list[list.length - 1];
+  return value >= lo - 1e-9 && value <= hi + 1e-9;
+}
+function isThumbDisabled(index: number) {
+  if (props.disabled) return true;
+  const list = values.value;
+  const v = list[index];
+  const locked = props.disabledValues.some((d) => Math.abs(Number(d) - v) < 1e-9);
+  if (!locked) return false;
+  // 同一锁定值只锁一个手柄：叠上来的其它手柄保持可拖动，避免一起卡死
+  return list.findIndex((n) => Math.abs(n - v) < 1e-9) === index;
+}
 function percentOf(v: number) {
   const p = ((v - min.value) / (max.value - min.value)) * 100;
   return props.reverse ? 100 - p : p;
 }
 const percents = computed(() => values.value.map(percentOf));
 const activeStyle = computed<CSSProperties>(() => {
-  if (!isRange.value) {
-    return props.vertical
-      ? { height: `${percents.value[0]}%` }
-      : { width: `${percents.value[0]}%` };
+  const list = percents.value;
+  if (list.length < 2) {
+    const p = list[0] ?? 0;
+    return props.vertical ? { height: `${p}%` } : { width: `${p}%` };
   }
-  const a = Math.min(percents.value[0], percents.value[1]);
-  const b = Math.max(percents.value[0], percents.value[1]);
+  const a = Math.min(...list);
+  const b = Math.max(...list);
   return props.vertical
     ? { bottom: `${a}%`, height: `${b - a}%` }
     : { left: `${a}%`, width: `${b - a}%` };
@@ -250,14 +316,33 @@ const emitChange = () => {
   formItem?.onFieldChange();
 };
 function setValue(index: number, next: number) {
-  if (props.disabled || props.readonly) return;
+  if (props.disabled || props.readonly || isThumbDisabled(index)) return;
+  const current = values.value;
+  const prev = current[index];
   const v = snap(next);
-  if (isRange.value) {
-    const pair = [...values.value] as [number, number];
-    pair[index] = index === 0 ? Math.min(v, pair[1]) : Math.max(v, pair[0]);
-    model.value = pair;
-  } else {
+  if (!isRange.value) {
     model.value = v;
+    return;
+  }
+  if (v === prev) return;
+  // 允许越过相邻节点：按值重排后，拖动的这个继续保持在指针下
+  const list = [...current];
+  list[index] = v;
+  const movingUp = v > prev;
+  let nextIndex = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    if (i === index) continue;
+    if (list[i] < v || (list[i] === v && movingUp)) nextIndex += 1;
+  }
+  list.sort((a, b) => a - b);
+  const first = list.indexOf(v);
+  const last = list.lastIndexOf(v);
+  // 重叠到锁定值时避开被锁的节点（同一锁定值只锁第一个）
+  if (last > first && nextIndex === first) nextIndex = last;
+  model.value = list;
+  if (nextIndex !== index) {
+    activeThumb.value = nextIndex;
+    nextTick(() => thumbEls.value[nextIndex]?.focus());
   }
 }
 function valueFromPointer(e: PointerEvent) {
@@ -270,8 +355,17 @@ function valueFromPointer(e: PointerEvent) {
   return min.value + Math.min(1, Math.max(0, visualRatio)) * (max.value - min.value);
 }
 function closestThumb(v: number) {
-  if (!isRange.value) return 0;
-  return Math.abs(v - values.value[0]) <= Math.abs(v - values.value[1]) ? 0 : 1;
+  let best = -1;
+  let bestDistance = Infinity;
+  values.value.forEach((value, index) => {
+    if (isThumbDisabled(index)) return;
+    const distance = Math.abs(value - v);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = index;
+    }
+  });
+  return best;
 }
 
 function updateFromPointer(e: PointerEvent) {
@@ -290,22 +384,99 @@ function onPointerUp() {
   emit('dragEnd', model.value);
   formItem?.onFieldBlur();
 }
-function beginDrag(e: PointerEvent, index: number) {
-  if (props.disabled || props.readonly) return;
+
+let trackStart: { values: number[]; client: number; length: number } | null = null;
+function snapOffset(raw: number, start: number) {
+  const stops = stopValues.value;
+  if (stops.length) {
+    const target = start + raw;
+    const nearest = stops.reduce((best, stop) =>
+      Math.abs(stop - target) < Math.abs(best - target) ? stop : best);
+    return nearest - start;
+  }
+  return Math.round(raw / step.value) * step.value;
+}
+function onTrackPointerMove(e: PointerEvent) {
+  if (!trackStart) return;
+  const client = props.vertical ? e.clientY : e.clientX;
+  const sign = (props.vertical ? -1 : 1) * (props.reverse ? -1 : 1);
+  const raw = ((client - trackStart.client) / trackStart.length) * (max.value - min.value) * sign;
+  const [start, end] = trackStart.values;
+  const offset = Math.max(
+    min.value - start,
+    Math.min(max.value - end, snapOffset(raw, start)),
+  );
+  model.value = [Number((start + offset).toFixed(10)), Number((end + offset).toFixed(10))];
+}
+function onTrackPointerUp() {
+  trackStart = null;
+  dragging.value = false;
+  window.removeEventListener('pointermove', onTrackPointerMove);
+  window.removeEventListener('pointerup', onTrackPointerUp);
+  window.removeEventListener('pointercancel', onTrackPointerUp);
+  emitChange();
+  emit('dragEnd', model.value);
+  formItem?.onFieldBlur();
+}
+function beginTrackDrag(e: PointerEvent) {
+  const rect = railEl.value?.getBoundingClientRect();
+  if (!rect) return;
+  e.preventDefault();
+  trackStart = {
+    values: [...values.value],
+    client: props.vertical ? e.clientY : e.clientX,
+    length: (props.vertical ? rect.height : rect.width) || 1,
+  };
+  dragging.value = true;
+  activeThumb.value = null;
+  window.addEventListener('pointermove', onTrackPointerMove);
+  window.addEventListener('pointerup', onTrackPointerUp);
+  window.addEventListener('pointercancel', onTrackPointerUp);
+  emit('dragStart', model.value);
+}
+function startDrag(e: PointerEvent, index: number) {
   e.preventDefault();
   activeThumb.value = index;
   dragging.value = true;
-  thumbEls.value[index]?.focus();
-  setValue(index, valueFromPointer(e));
-  emit('dragStart', model.value);
+  const thumbEl = thumbEls.value[index];
+  if (thumbEl) thumbEl.focus();
+  else nextTick(() => thumbEls.value[index]?.focus());
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerUp);
 }
+function beginDrag(e: PointerEvent, index: number) {
+  if (index < 0 || props.disabled || props.readonly || isThumbDisabled(index)) return;
+  startDrag(e, index);
+  setValue(index, valueFromPointer(e));
+  emit('dragStart', model.value);
+}
 function onRailPointerdown(e: PointerEvent) {
   if (props.disabled || props.readonly) return;
-  if (e.target !== railEl.value && (e.target as HTMLElement).closest('[data-part="thumb"]')) return;
-  const index = closestThumb(valueFromPointer(e));
+  const target = e.target as HTMLElement;
+  if (target !== railEl.value && target.closest('[data-part="thumb"]')) return;
+  if (trackDraggable.value && target.closest('[data-part="track"]')) {
+    beginTrackDrag(e);
+    return;
+  }
+  const raw = valueFromPointer(e);
+  if (props.addable && Array.isArray(model.value)) {
+    const v = snap(raw);
+    const current = values.value;
+    const existing = current.findIndex((n) => Math.abs(n - v) < 1e-9);
+    if (existing >= 0) {
+      beginDrag(e, existing);
+      return;
+    }
+    const list = [...current, v].sort((a, b) => a - b);
+    const index = list.findIndex((n) => n === v);
+    model.value = list;
+    /* 新值已对齐落点，不能再走 beginDrag 的 setValue：此刻 props 还没回传新数组 */
+    startDrag(e, index);
+    emit('dragStart', list);
+    return;
+  }
+  const index = closestThumb(raw);
   beginDrag(e, index);
 }
 function onThumbPointerdown(e: PointerEvent, index: number) {
@@ -317,30 +488,44 @@ function onThumbEnter(index: number) {
 function onThumbLeave(index: number) {
   if (hoverThumb.value === index) hoverThumb.value = null;
 }
+function nudge(current: number, forward: boolean, amount: number) {
+  const stops = stopValues.value;
+  if (stops.length) {
+    if (forward) return stops.find((stop) => stop > current + 1e-9) ?? stops[stops.length - 1];
+    for (let i = stops.length - 1; i >= 0; i -= 1) {
+      if (stops[i] < current - 1e-9) return stops[i];
+    }
+    return stops[0];
+  }
+  return current + (forward ? amount : -amount);
+}
 function onThumbKeydown(e: KeyboardEvent, index: number) {
-  if (props.disabled || props.readonly) return;
-  const unit = e.shiftKey ? step.value * 10 : step.value;
-  let next = values.value[index];
+  if (props.disabled || props.readonly || isThumbDisabled(index)) return;
+  const current = values.value[index];
+  const unit = (e.shiftKey ? step.value * 10 : step.value);
+  const forward = !props.reverse;
+  const stops = stopValues.value;
+  let next = current;
   switch (e.key) {
     case 'ArrowRight':
     case 'ArrowUp':
-      next += unit;
+      next = nudge(current, forward, unit);
       break;
     case 'ArrowLeft':
     case 'ArrowDown':
-      next -= unit;
+      next = nudge(current, !forward, unit);
       break;
     case 'PageUp':
-      next += step.value * 10;
+      next = nudge(current, forward, step.value * 10);
       break;
     case 'PageDown':
-      next -= step.value * 10;
+      next = nudge(current, !forward, step.value * 10);
       break;
     case 'Home':
-      next = min.value;
+      next = stops.length ? stops[0] : min.value;
       break;
     case 'End':
-      next = max.value;
+      next = stops.length ? stops[stops.length - 1] : max.value;
       break;
     default:
       return;
@@ -356,15 +541,16 @@ const railAttrs = { 'data-part': 'rail' };
 const railOn: KOnPack = { pointerdown: (e) => onRailPointerdown(e as PointerEvent) };
 function thumbAttrs(index: number) {
   const v = values.value[index];
+  const thumbDisabled = isThumbDisabled(index);
   return {
     role: 'slider',
-    tabindex: props.disabled ? -1 : 0,
-    'aria-valuemin': isRange.value && index === 1 ? values.value[0] : min.value,
-    'aria-valuemax': isRange.value && index === 0 ? values.value[1] : max.value,
+    tabindex: thumbDisabled ? -1 : 0,
+    'aria-valuemin': index > 0 ? values.value[index - 1] : min.value,
+    'aria-valuemax': index < values.value.length - 1 ? values.value[index + 1] : max.value,
     'aria-valuenow': v,
     'aria-valuetext': tooltipText(v),
     'aria-orientation': props.vertical ? 'vertical' : 'horizontal',
-    'aria-disabled': props.disabled || undefined,
+    'aria-disabled': thumbDisabled || undefined,
     'aria-readonly': props.readonly || undefined,
   };
 }
@@ -381,6 +567,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointermove', onPointerMove);
   window.removeEventListener('pointerup', onPointerUp);
   window.removeEventListener('pointercancel', onPointerUp);
+  window.removeEventListener('pointermove', onTrackPointerMove);
+  window.removeEventListener('pointerup', onTrackPointerUp);
+  window.removeEventListener('pointercancel', onTrackPointerUp);
 });
 
 const rootStyle = computed<CSSProperties>(() => ({
@@ -399,7 +588,9 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KSlid
     min: min.value,
     max: max.value,
     step: step.value,
+    stops: stopValues.value,
     activeThumb: activeThumb.value,
+    isThumbDisabled,
     rootAttrs,
     railAttrs,
     railOn,
@@ -411,6 +602,8 @@ const { renderScope, hasCustomRender, renderPropOutlet } = useCustomRender<KSlid
 );
 
 defineSlots<{
+  prefix?(): VNodeChild;
+  suffix?(): VNodeChild;
   render?(scope: KSliderRenderScope): VNodeChild;
 }>();
 </script>
@@ -425,7 +618,9 @@ defineSlots<{
   --k-slider-mark-space: 0px;
 
   position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--k-size-sm);
   width: 100%;
   padding-block: calc(var(--k-slider-thumb-size) / 2) calc(var(--k-slider-thumb-size) / 2 + var(--k-slider-mark-space));
   color: var(--k-color-text);
@@ -442,8 +637,15 @@ defineSlots<{
   cursor: not-allowed;
   opacity: 0.5;
 }
+.k-slider__affix {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
 .k-slider__rail {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   height: var(--k-slider-rail-size);
   border-radius: 999px;
   background: var(--k-slider-rail-color);
@@ -459,6 +661,36 @@ defineSlots<{
   transition: left var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic),
     width var(--k-motion-duration-fast) var(--k-motion-ease-in-out-cubic);
 }
+/* 拖动中填充条必须逐帧跟手，过渡会让它落后于滑块 */
+.k-slider.is-dragging .k-slider__track {
+  transition: none;
+}
+.k-slider__track.is-draggable {
+  cursor: grab;
+}
+.k-slider.is-dragging .k-slider__track.is-draggable {
+  cursor: grabbing;
+}
+/* 停靠点圆点：不透明底，盖住同位置的刻度点 */
+.k-slider__stop-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: calc(var(--k-slider-thumb-size) * 0.5);
+  height: calc(var(--k-slider-thumb-size) * 0.5);
+  border: calc(var(--k-slider-thumb-size) / 8) solid var(--k-slider-active-color);
+  border-radius: 50%;
+  background: var(--k-color-bg-container);
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: none;
+}
+/* 进度到达或超过该停靠点后，圆点放大并溢出轨道 */
+.k-slider__stop-dot.is-reached {
+  width: calc(var(--k-slider-thumb-size) * 0.75);
+  height: calc(var(--k-slider-thumb-size) * 0.75);
+  box-shadow: 0 0 0 1px var(--k-slider-active-color);
+}
 .k-slider__thumb-wrap {
   position: absolute;
   top: 50%;
@@ -466,6 +698,9 @@ defineSlots<{
   width: var(--k-slider-thumb-size);
   height: var(--k-slider-thumb-size);
   transform: translate(-50%, -50%);
+  z-index: 2;
+}
+.k-slider__thumb-wrap.is-disabled {
   z-index: 1;
 }
 .k-slider__thumb {
@@ -487,6 +722,10 @@ defineSlots<{
     0 0 0 calc(2px + var(--k-control-outline-width)) var(--k-control-outline);
 }
 .k-slider.is-disabled .k-slider__thumb {
+  cursor: not-allowed;
+}
+.k-slider__thumb.is-disabled {
+  border-color: var(--k-color-text-quaternary);
   cursor: not-allowed;
 }
 .k-slider__tooltip {
@@ -531,18 +770,25 @@ defineSlots<{
 
 .k-slider--vertical {
   display: inline-flex;
+  flex-direction: column;
   width: auto;
   height: 200px;
   padding: 0 calc(var(--k-slider-thumb-size) / 2 + var(--k-slider-mark-space));
 }
 .k-slider--vertical .k-slider__rail {
   width: var(--k-slider-rail-size);
-  height: 100%;
+  height: auto;
+  min-height: 0;
 }
 .k-slider--vertical .k-slider__track {
   inset-block: auto;
   inset-inline: 0;
   bottom: 0;
+}
+.k-slider--vertical .k-slider__stop-dot {
+  top: auto;
+  left: 50%;
+  transform: translate(-50%, 50%);
 }
 .k-slider--vertical .k-slider__thumb-wrap {
   top: auto;
