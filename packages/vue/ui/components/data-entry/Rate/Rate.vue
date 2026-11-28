@@ -31,9 +31,15 @@
     @keydown="onKeydown"
     @mouseleave="hoverValue = null"
   >
-    <button
+    <KTooltip
       v-for="i in count"
       :key="i"
+      :content="tooltips?.[i - 1]"
+      :disabled="!tooltips?.[i - 1]"
+      placement="top"
+    >
+      <template #trigger>
+    <button
       type="button"
       data-part="item"
       class="k-rate__item"
@@ -48,7 +54,6 @@
       :style="styles?.item"
       :disabled="disabled || readonly"
       :tabindex="-1"
-      :title="tooltips?.[i - 1]"
       :aria-label="tooltips?.[i - 1] ?? `${i}`"
       @click="onPick($event, i)"
       @mousemove="onHover($event, i)"
@@ -75,6 +80,8 @@
         </slot>
       </span>
     </button>
+      </template>
+    </KTooltip>
     <span v-if="showText" class="k-rate__text" :class="classNames?.text" :style="styles?.text">
       <slot name="text" :value="value">{{ text ?? value }}</slot>
     </span>
@@ -82,16 +89,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref, useId, useSlots } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, useId, useSlots } from 'vue';
 import type { CSSProperties, VNodeChild } from 'vue';
 import { FORM_ITEM_KEY } from '../Form/context';
 import { useCustomRender } from '../../../composables/useCustomRender';
+import KTooltip from '../../overlay/Tooltip/Tooltip.vue';
 import type { KRenderFn } from '../../../composables/useCustomRender';
 import type { KSize } from '../../../utils/size';
 
 defineOptions({ name: 'KRate' });
 
-export type KRateSize = Extract<KSize, 'sm' | 'md' | 'lg'>;
+export type KRateSize = Extract<KSize, 'xs' | 'sm' | 'md' | 'lg'>;
 export type KRateStatus = 'error' | 'warning';
 type RatePart = 'root' | 'item' | 'character' | 'text';
 
@@ -123,6 +131,8 @@ interface KRateProps {
   color?: string;
   voidColor?: string;
   tooltips?: string[];
+  /** 首次渲染时从 0 递增到当前值（之后改值不再播放；减少动效偏好下直接落位） */
+  animate?: boolean;
   showText?: boolean;
   text?: string;
   ariaLabel?: string;
@@ -138,6 +148,7 @@ const props = withDefaults(defineProps<KRateProps>(), {
   disabled: false,
   readonly: false,
   size: 'md',
+  animate: false,
   showText: false,
   ariaLabel: '评分',
 });
@@ -153,10 +164,43 @@ const uid = useId();
 const slots = useSlots();
 const rootEl = ref<HTMLElement | null>(null);
 const hoverValue = ref<number | null>(null);
+const animatedValue = ref<number | null>(null);
+let rafId = 0;
+
+function cancelAnimation() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  animatedValue.value = null;
+}
+
+onMounted(() => {
+  if (!props.animate || value.value <= 0) return;
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const target = value.value;
+  const duration = 600;
+  const start = performance.now();
+  animatedValue.value = 0;
+  const tick = (now: number) => {
+    const progress = Math.min(1, (now - start) / duration);
+    const eased = 1 - (1 - progress) ** 3;
+    animatedValue.value = target * eased;
+    if (progress < 1) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = 0;
+      animatedValue.value = null;
+    }
+  };
+  rafId = requestAnimationFrame(tick);
+});
+
+onBeforeUnmount(cancelAnimation);
 
 const count = computed(() => Math.max(1, Math.round(props.count) || 1));
 const value = computed(() => Math.min(count.value, Math.max(0, Number(model.value) || 0)));
-const displayValue = computed(() => hoverValue.value ?? value.value);
+const displayValue = computed(() => hoverValue.value ?? animatedValue.value ?? value.value);
 const ariaValueText = computed(() => `${value.value} / ${count.value}`);
 
 function isHalf(i: number) {
@@ -165,6 +209,7 @@ function isHalf(i: number) {
 
 function setValue(next: number) {
   if (props.disabled || props.readonly) return;
+  cancelAnimation();
   const clamped = Math.min(count.value, Math.max(0, next));
   const final = props.allowClear && clamped === value.value ? 0 : clamped;
   model.value = final;
@@ -275,6 +320,7 @@ defineSlots<{
   outline: none;
   border-radius: var(--k-border-radius-sm);
 }
+.k-rate--xs { --k-rate-font-size: 16px; }
 .k-rate--sm { --k-rate-font-size: 20px; }
 .k-rate--lg { --k-rate-font-size: 32px; }
 .k-rate:focus-visible {
@@ -284,6 +330,12 @@ defineSlots<{
   cursor: not-allowed;
   opacity: 0.5;
 }
+.k-rate .k-tooltip__trigger {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
 .k-rate__item {
   position: relative;
   display: inline-flex;
