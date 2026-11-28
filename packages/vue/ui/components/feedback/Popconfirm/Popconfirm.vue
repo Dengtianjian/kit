@@ -146,7 +146,7 @@ const { popupStyle, actualPlacement } = useOverlayPosition({
   visible,
   placement: () => props.placement,
   target: teleportTarget,
-  gap: 4,
+  gap: () => (props.arrow ? 8 : 4), // 有箭头时多留 4px，让箭头尖端与触发元素之间有呼吸感
   arrowKeepout: 14, // 箭头限位 = 半盒(8) + 圆角余量（JS 端 clamp）
 });
 
@@ -336,6 +336,7 @@ defineSlots<{
   margin: auto;
   width: var(--k-popconfirm-arrow-size);
   height: var(--k-popconfirm-arrow-size);
+  border-radius: 2px; /* 菱形四角微圆，尖端与卡片圆角同一观感 */
   background-color: var(--k-popconfirm-bg);
   transform: rotate(45deg);
   box-shadow: var(--k-box-shadow-tertiary);

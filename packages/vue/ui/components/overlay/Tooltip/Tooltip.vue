@@ -138,7 +138,7 @@ const { popupStyle, actualPlacement } = useOverlayPosition({
   visible,
   placement: () => props.placement,
   target: teleportTarget,
-  gap: () => props.distance ?? 4,
+  gap: () => (props.distance ?? 4) + (props.arrow ? 4 : 0), // 有箭头时多留 4px，让箭头尖端与触发元素之间有呼吸感
   arrowKeepout: 14, // 箭头限位 = 半盒(8) + 圆角余量（JS 端 clamp）
 });
 
@@ -228,7 +228,8 @@ defineSlots<{
 }
 
 .k-tooltip {
-  --k-tooltip-bg: var(--k-color-bg-spotlight);
+  /* 暗色下 spotlight 会变成近白（text-base α15%），深底浅字才可读 → 换中性深档 */
+  --k-tooltip-bg: light-dark(var(--k-color-bg-spotlight), var(--k-neutral-5));
   --k-tooltip-color: var(--k-color-text-light-solid);
   --k-tooltip-radius: var(--k-border-radius);
   --k-tooltip-padding: var(--k-size-xxs) var(--k-size-xs);
@@ -283,6 +284,7 @@ defineSlots<{
   margin: auto;
   width: var(--k-tooltip-arrow-size);
   height: var(--k-tooltip-arrow-size);
+  border-radius: 2px; /* 菱形四角微圆，尖端与气泡圆角同一观感 */
   background-color: var(--k-tooltip-bg);
   transform: rotate(45deg);
 }

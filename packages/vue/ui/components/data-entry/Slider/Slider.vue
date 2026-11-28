@@ -496,7 +496,7 @@ defineSlots<{
   transform: translateX(-50%);
   padding: 2px 6px;
   border-radius: var(--k-border-radius-sm);
-  background: var(--k-color-bg-spotlight);
+  background: light-dark(var(--k-color-bg-spotlight), var(--k-neutral-5));
   color: var(--k-color-text-light-solid);
   font-size: var(--k-font-size-sm);
   line-height: var(--k-line-height);
