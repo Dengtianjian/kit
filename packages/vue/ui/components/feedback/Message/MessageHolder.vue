@@ -60,6 +60,7 @@
 
 <script setup lang="ts">
 import { defineComponent, onBeforeUnmount, watch } from 'vue';
+import type { PropType } from 'vue';
 import { KNode } from '../../../utils/vnode';
 import { usePopupHost } from '../../../composables/usePopup';
 import type { KMessageHolderItem, KMessageService } from './service';
@@ -76,7 +77,7 @@ const { popupClasses, popupTheme } = usePopupHost(() => ['k-message-list']);
 const MessageCustom = defineComponent({
   props: {
     item: { type: Object as () => KMessageHolderItem, required: true },
-    close: { type: Function as () => () => void, required: true },
+    close: { type: Function as PropType<() => void>, required: true },
   },
   setup(p) {
     return () =>

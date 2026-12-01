@@ -471,7 +471,7 @@ export type {
 export type { KSpinRenderScope } from "./components/feedback/Spin/Spin.vue";
 export type { KPopoverRenderScope, KPopoverSize } from "./components/overlay/Popover/Popover.vue";
 export type { KPopconfirmRenderScope, KPopconfirmSize } from "./components/feedback/Popconfirm/Popconfirm.vue";
-export type { KModalRenderScope } from "./components/feedback/Modal/Modal.vue";
+export type { KModalRenderScope } from "./components/feedback/Modal/types";
 export type { KNotificationRenderScope } from "./components/feedback/Notification/Notification.vue";
 export type {
   KDatePickerRenderScope,

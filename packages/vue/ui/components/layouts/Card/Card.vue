@@ -42,7 +42,7 @@
       </template>
     </div>
     <div data-part="body" class="k-card__body" :class="classNames?.body" :style="styles?.body">
-      <KSkeleton v-if="loading" :paragraph="{ rows: 3 }" active />
+      <KSkeleton v-if="loading" paragraph active />
       <slot v-else />
     </div>
     <div v-if="$slots.footer" data-part="footer" class="k-card__footer" :class="classNames?.footer" :style="styles?.footer">
