@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
 
 /* ---------- headless 绑定包：默认模板与自绘共用 ---------- */
 const rootAttrs = { 'data-part': 'root' };
-const indicatorAttrs = { 'data-part': 'indicator', role: 'status', 'aria-live': 'polite' };
+const indicatorAttrs: Record<string, unknown> = { 'data-part': 'indicator', role: 'status', 'aria-live': 'polite' };
 const nestedAttrs = computed(() => ({
   'data-part': 'nested',
   inert: visible.value || undefined,
