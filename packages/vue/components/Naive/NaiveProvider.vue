@@ -1,6 +1,7 @@
 <template>
   <n-config-provider abstract :locale="zhCN" :date-locale="dateZhCN"
-    :theme="Theme === 'light' ? lightTheme : darkTheme">
+    :theme="Theme === 'light' ? lightTheme : darkTheme"
+    :theme-overrides="Props.config?.themeOverrides ?? {}">
     <n-message-provider>
       <slot />
     </n-message-provider>
